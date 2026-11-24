@@ -1,0 +1,74 @@
+# Kama
+
+## Local Development
+
+### Prerequisites
+
+- Node.js 22 or newer
+- npm 10 or newer
+
+Versions are declared by the server workspace. The root tooling also requires Node.js 22 or newer through `concurrently`.
+
+### Workspaces and installation
+
+The repository is organized into three npm workspaces: `kama-client`, `kama-server`, and `kama-admin`. Install dependencies from the repository root:
+
+```sh
+npm install
+```
+
+### Starting development
+
+Start all workspaces with:
+
+```sh
+npm run dev
+```
+
+This starts each workspace's `dev` script concurrently and stops the other processes if one fails. At present, `kama-client` and `kama-admin` do not contain package manifests or `dev` scripts, so the full command is blocked until those workspace scripts are provided.
+
+Start the server independently with automatic reload:
+
+```sh
+npm run dev:server
+```
+
+Start it without reload with `npm run start --workspace=kama-server`. The server listens on port 3000 by default; set `PORT` to choose another port. `GET /health` returns a JSON health response.
+
+The client and admin commands are `npm run dev:client` and `npm run dev:admin`, respectively. Both currently require their workspace manifests and `dev` scripts, which are absent.
+
+### Build, lint, and test
+
+The server is plain JavaScript and does not need a build step. Root `npm run build` runs build scripts for workspaces that define one; it currently completes without building the server. Root `npm run lint` and `npm run test` run available scripts in all workspaces, skipping workspaces without those scripts.
+
+Run server checks directly:
+
+```sh
+npm run lint --workspace=kama-server
+npm run test --workspace=kama-server
+```
+
+Use `npm run test:watch --workspace=kama-server` to rerun tests while files change.
+
+No additional server environment variables are currently required. The `PORT` variable is optional.
+
+## Code Quality
+
+The root `eslint.config.js` provides a reusable ESLint flat configuration. It applies `@eslint/js` recommended JavaScript rules and strict equality checks, with Node.js globals for server/config files and browser globals ready for client workspaces. `eslint-config-prettier` disables formatting rules that conflict with Prettier. Client/admin configuration is ready to be adopted when their workspace files are available; those workspaces are not currently present as npm packages.
+
+The root `.prettierrc.json` defines the shared formatting conventions, and `.prettierignore` excludes dependencies, generated output, caches, and lockfiles. `.editorconfig` aligns encoding, line endings, indentation, and whitespace with Prettier. Markdown trailing spaces are preserved for intentional line breaks.
+
+Quality commands:
+
+```sh
+npm run lint                 # Available workspace lint scripts
+npm run lint:server          # Server lint only
+npm run lint:fix             # Auto-fix root ESLint config and server files only
+npm run lint:fix:server      # Auto-fix server files only
+npm run format               # Format root configs/docs and server files only
+npm run format:check         # Check those same permitted files
+npm run format:server        # Format server files only
+npm run format:check:server  # Check server formatting only
+```
+
+Root write commands explicitly target root configuration/documentation and `kama-server`; they do not traverse client or admin. Their lint/format scripts can be added to those workspaces when they become available and are within the permitted integration scope.

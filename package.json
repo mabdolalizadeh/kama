@@ -1,0 +1,47 @@
+{
+  "name": "kama",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "workspaces": [
+    "kama-client",
+    "kama-server",
+    "kama-admin"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names client,server,admin --prefix-colors cyan,green,magenta \"npm run dev:client\" \"npm run dev:server\" \"npm run dev:admin\"",
+    "dev:client": "npm run dev --workspace=kama-client",
+    "dev:server": "npm run dev --workspace=kama-server",
+    "dev:admin": "npm run dev --workspace=kama-admin",
+    "build": "npm run build --workspaces --if-present",
+    "lint:fix": "eslint eslint.config.js kama-server --fix",
+    "lint": "eslint eslint.config.js && npm run lint --workspaces --if-present",
+    "lint:server": "npm run lint --workspace=kama-server",
+    "lint:fix:server": "npm run lint:fix --workspace=kama-server",
+    "format": "prettier --write package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.js\" \"kama-server/**/*.json\"",
+    "format:check": "prettier --check package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.js\" \"kama-server/**/*.json\"",
+    "format:server": "npm run format --workspace=kama-server",
+    "format:check:server": "npm run format:check --workspace=kama-server",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mabdolalizadeh/kama.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mabdolalizadeh/kama/issues"
+  },
+  "homepage": "https://github.com/mabdolalizadeh/kama#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
+  }
+}
