@@ -21,6 +21,7 @@ export const envSchema = z
     PORT: positiveInteger(3000).refine((port) => port <= 65535, {
       message: 'PORT must be between 1 and 65535',
     }),
+    API_PREFIX: z.string().startsWith('/').default('/api'),
 
     DB_DIALECT: z.literal('postgres').default('postgres'),
     DB_HOST: z.string().trim().min(1).default('127.0.0.1'),
@@ -42,16 +43,17 @@ export const envSchema = z
 
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
     JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
-    JWT_ACCESS_TTL: z
+    JWT_ACCESS_EXPIRES_IN: z
       .string()
       .regex(/^\d+[smhd]$/, 'Use a duration such as 15m or 7d')
       .default('15m'),
-    JWT_REFRESH_TTL: z
+    JWT_REFRESH_EXPIRES_IN: z
       .string()
       .regex(/^\d+[smhd]$/, 'Use a duration such as 7d')
       .default('7d'),
     COOKIE_SECRET: z.string().min(32, 'COOKIE_SECRET must be at least 32 characters'),
 
+    FRONTEND_ORIGIN: z.string().url().default('http://localhost:5173'),
     CORS_ORIGINS: z
       .string()
       .default('http://localhost:5173')
@@ -69,6 +71,18 @@ export const envSchema = z
     API_DOCS_ENABLED: envBoolean(true),
     API_DOCS_PATH: z.string().startsWith('/').default('/api-docs'),
 
+    STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
+    STORAGE_LOCAL_DIR: z.string().trim().min(1).default('uploads'),
+    STORAGE_BUCKET: optionalEnvString,
+    STORAGE_REGION: optionalEnvString,
+    STORAGE_ACCESS_KEY: optionalEnvString,
+    STORAGE_SECRET_KEY: optionalEnvString,
+    REDIS_URL: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
+
+    EMAIL_PROVIDER: z.enum(['none', 'smtp']).default('none'),
     SMTP_HOST: optionalEnvString,
     SMTP_PORT: positiveInteger(587).refine((port) => port <= 65535, {
       message: 'SMTP_PORT must be between 1 and 65535',
@@ -76,6 +90,10 @@ export const envSchema = z
     SMTP_USER: optionalEnvString,
     SMTP_PASSWORD: optionalEnvString,
     SMTP_FROM: optionalEnvString,
+    SMS_PROVIDER: z.enum(['none', 'twilio']).default('none'),
+    SMS_ACCOUNT_SID: optionalEnvString,
+    SMS_AUTH_TOKEN: optionalEnvString,
+    SMS_FROM: optionalEnvString,
   })
   .superRefine((env, context) => {
     if (env.DB_POOL_MIN > env.DB_POOL_MAX) {
@@ -92,6 +110,43 @@ export const envSchema = z
         path: ['SMTP_FROM'],
         message: 'SMTP_FROM is required when SMTP_HOST is configured',
       });
+    }
+
+    if (env.EMAIL_PROVIDER === 'smtp' && !env.SMTP_HOST) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_HOST'],
+        message: 'SMTP_HOST is required when EMAIL_PROVIDER is smtp',
+      });
+    }
+
+    if (env.STORAGE_PROVIDER === 's3') {
+      for (const key of [
+        'STORAGE_BUCKET',
+        'STORAGE_REGION',
+        'STORAGE_ACCESS_KEY',
+        'STORAGE_SECRET_KEY',
+      ] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when STORAGE_PROVIDER is s3`,
+          });
+        }
+      }
+    }
+
+    if (env.SMS_PROVIDER === 'twilio') {
+      for (const key of ['SMS_ACCOUNT_SID', 'SMS_AUTH_TOKEN', 'SMS_FROM'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when SMS_PROVIDER is twilio`,
+          });
+        }
+      }
     }
   });
 
