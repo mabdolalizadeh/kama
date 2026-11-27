@@ -3,6 +3,7 @@
 const js = require('@eslint/js');
 const globals = require('globals');
 const prettier = require('eslint-config-prettier');
+const tseslint = require('typescript-eslint');
 
 const sharedJavaScriptConfig = {
   files: ['**/*.js'],
@@ -32,10 +33,21 @@ module.exports = [
     ],
   },
   sharedJavaScriptConfig,
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.ts'],
+  })),
   {
-    files: ['eslint.config.js', 'kama-server/**/*.js'],
+    files: ['eslint.config.js'],
     languageOptions: {
       sourceType: 'commonjs',
+      globals: globals.node,
+    },
+  },
+  {
+    files: ['kama-server/**/*.ts'],
+    languageOptions: {
+      sourceType: 'module',
       globals: globals.node,
     },
   },

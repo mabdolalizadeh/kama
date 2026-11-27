@@ -18,8 +18,8 @@
     "lint": "eslint eslint.config.js && npm run lint --workspaces --if-present",
     "lint:server": "npm run lint --workspace=kama-server",
     "lint:fix:server": "npm run lint:fix --workspace=kama-server",
-    "format": "prettier --write package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.js\" \"kama-server/**/*.json\"",
-    "format:check": "prettier --check package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.js\" \"kama-server/**/*.json\"",
+    "format": "prettier --write package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.{ts,mts,cts,js,mjs,json}\"",
+    "format:check": "prettier --check package.json README.md eslint.config.js .prettierrc.json kama-server/package.json \"kama-server/**/*.{ts,mts,cts,js,mjs,json}\"",
     "format:server": "npm run format --workspace=kama-server",
     "format:check:server": "npm run format:check --workspace=kama-server",
     "test": "npm run test --workspaces --if-present"
@@ -42,6 +42,7 @@
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
   }
 }
