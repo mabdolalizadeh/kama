@@ -43,7 +43,7 @@ Permission.init(
   },
   {
     sequelize,
-    tableName: 'Permission',
+    tableName: 'permissions',
     timestamps: true,
     underscored: true,
   },

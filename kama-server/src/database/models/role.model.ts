@@ -43,7 +43,7 @@ Role.init(
   },
   {
     sequelize,
-    tableName: 'Role',
+    tableName: 'roles',
     timestamps: true,
     underscored: true,
   },

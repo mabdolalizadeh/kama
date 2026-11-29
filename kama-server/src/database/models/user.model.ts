@@ -8,7 +8,7 @@ import {
 
 import sequelize from '../../config/database.config.js';
 
-enum UserStatus {
+export enum UserStatus {
   ACTIVE = 'active',
   PENDING = 'pending',
   SUSPENDED = 'suspended',
@@ -94,7 +94,7 @@ User.init(
   },
   {
     sequelize,
-    tableName: 'User',
+    tableName: 'users',
     timestamps: true,
     paranoid: true,
     underscored: true,

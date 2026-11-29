@@ -1,7 +1,8 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import path from 'path';
-import { envSchema, type Env } from '../validators/envSchema.js';
+import { envSchema } from '../validators/env.validators.js';
+import type { Env } from '../types/env.type.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

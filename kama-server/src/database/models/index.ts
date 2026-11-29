@@ -1,4 +1,5 @@
 import sequelize from '../../config/database.config.js';
+import AuthToken, { AuthTokenType } from './auth-token.model.js';
 import District from './district.model.js';
 import Facility from './facility.model.js';
 import Permission from './permission.model.js';
@@ -9,14 +10,8 @@ import SchoolLevel from './school-level.model.js';
 import SchoolLevelMapping from './school-level-mapping.model.js';
 import User from './user.model.js';
 
-District.hasMany(School, {
-  foreignKey: 'districtId',
-  as: 'schools',
-});
-School.belongsTo(District, {
-  foreignKey: 'districtId',
-  as: 'district',
-});
+District.hasMany(School, { foreignKey: 'districtId', as: 'schools' });
+School.belongsTo(District, { foreignKey: 'districtId', as: 'district' });
 
 School.belongsToMany(SchoolLevel, {
   through: SchoolLevelMapping,
@@ -44,7 +39,44 @@ Facility.belongsToMany(School, {
   as: 'schools',
 });
 
+User.belongsToMany(Role, {
+  through: 'user_roles',
+  as: 'roles',
+  foreignKey: 'user_id',
+  otherKey: 'role_id',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
+});
+Role.belongsToMany(User, {
+  through: 'user_roles',
+  as: 'users',
+  foreignKey: 'role_id',
+  otherKey: 'user_id',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
+});
+Role.belongsToMany(Permission, {
+  through: 'role_permissions',
+  as: 'permissions',
+  foreignKey: 'role_id',
+  otherKey: 'permission_id',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
+});
+Permission.belongsToMany(Role, {
+  through: 'role_permissions',
+  as: 'roles',
+  foreignKey: 'permission_id',
+  otherKey: 'role_id',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
+});
+User.hasMany(AuthToken, { as: 'authTokens', foreignKey: 'userId', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+AuthToken.belongsTo(User, { as: 'user', foreignKey: 'userId', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+
 export {
+  AuthToken,
+  AuthTokenType,
   District,
   Facility,
   Permission,

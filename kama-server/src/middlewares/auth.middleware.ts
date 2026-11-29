@@ -1,50 +1,96 @@
 import { Responser } from '@mabdolalizadeh/responser';
 import type { RequestHandler } from 'express';
+import { JsonWebTokenError } from 'jsonwebtoken';
 
-import type { UserRole } from '../types/auth.type.js';
+import { Permission, Role, User } from '../database/models/index.js';
+import type { AuthenticatedUser, RoleAccess, UserRole } from '../types/auth.type.js';
 import { verifyAccessToken } from '../utils/token.utils.js';
 
-/**
- * JWT bearer authentication.
- *
- * On success the token payload is attached to `req.user` from where the
- * authorization guard and controllers can read it.
- */
-export const authenticate: RequestHandler = (request, response, next) => {
-  const header = request.headers.authorization;
+const loadAuthenticatedUser = async (token: string): Promise<AuthenticatedUser | null> => {
+  const payload = verifyAccessToken(token);
+  const user = await User.findByPk(payload.sub, {
+    attributes: ['id', 'status'],
+    include: [{
+      model: Role,
+      as: 'roles',
+      attributes: ['name'],
+      through: { attributes: [] },
+      include: [{ model: Permission, as: 'permissions', attributes: ['key'], through: { attributes: [] } }],
+    }],
+  });
+  if (!user || user.status !== 'active') return null;
+  const roles = user.get('roles') as unknown as RoleAccess[];
+  return {
+    id: user.id,
+    sub: user.id,
+    role: (roles.map(({ name }) => name).find((name) => ['user', 'admin', 'school_admin'].includes(name)) ?? payload.role) as UserRole,
+    roles: roles.map(({ name }) => name),
+    permissions: [...new Set(roles.flatMap(({ permissions }) => permissions?.map(({ key }) => key) ?? []))],
+  };
+};
 
+export const authenticate: RequestHandler = async (request, response, next) => {
+  const header = request.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
     new Responser(response).send401();
     return;
   }
-
-  const token = header.slice('Bearer '.length).trim();
-
   try {
-    const payload = verifyAccessToken(token);
-
-    request.user = { sub: payload.sub, role: payload.role };
+    const user = await loadAuthenticatedUser(header.slice('Bearer '.length).trim());
+    if (!user) {
+      new Responser(response).send401();
+      return;
+    }
+    request.user = user;
     next();
-  } catch {
-    new Responser(response).send401({ msg: 'Invalid or expired access token' });
+  } catch (error) {
+    if (error instanceof JsonWebTokenError) {
+      new Responser(response).send401({ msg: 'Invalid or expired access token' });
+      return;
+    }
+    next(error);
   }
 };
 
-/**
- * Role-based authorization. Must run after `authenticate`.
- */
-export const requireRole = (...roles: UserRole[]): RequestHandler => {
+export const optionalAuthenticate: RequestHandler = async (request, _response, next) => {
+  const header = request.headers.authorization;
+  if (!header?.startsWith('Bearer ')) {
+    next();
+    return;
+  }
+  try {
+    const user = await loadAuthenticatedUser(header.slice('Bearer '.length).trim());
+    if (user) request.user = user;
+    next();
+  } catch (error) {
+    if (error instanceof JsonWebTokenError) next();
+    else next(error);
+  }
+};
+
+export const requireRole = (...roles: UserRole[]): RequestHandler => (request, response, next) => {
+  if (!request.user) {
+    new Responser(response).send401();
+    return;
+  }
+  if (!roles.includes(request.user.role) && !roles.some((role) => request.user?.roles.includes(role))) {
+    new Responser(response).send403();
+    return;
+  }
+  next();
+};
+
+export const authorize = (required: string | readonly string[]): RequestHandler => {
+  const values = typeof required === 'string' ? [required] : [...required];
   return (request, response, next) => {
     if (!request.user) {
       new Responser(response).send401();
       return;
     }
-
-    if (!roles.includes(request.user.role)) {
+    if (!values.some((value) => request.user?.roles.includes(value) || request.user?.permissions.includes(value))) {
       new Responser(response).send403();
       return;
     }
-
     next();
   };
 };
