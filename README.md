@@ -124,3 +124,29 @@ npm run format:check:server  # Check server formatting only
 ```
 
 Root write commands explicitly target root configuration/documentation and `kama-server`; they do not traverse client or admin. Their lint/format scripts can be added to those workspaces when they become available and are within the permitted integration scope.
+
+## Request Validation
+
+Request schemas live in `kama-server/src/validators` and are built with [Zod](https://zod.dev). Shared primitives (UUID identifiers, pagination, coordinates) are defined in `common.validator.ts`, and module schemas such as `school.validator.ts` compose them.
+
+Wire a schema into a route with the reusable middleware. It validates before any controller or database code runs, so invalid requests never modify the database:
+
+```ts
+import { validateRequest } from '../middlewares/validate.middleware.js';
+import { createSchoolSchema, schoolIdParamSchema } from '../validators/school.validator.js';
+
+router.post('/schools', validateRequest({ body: createSchoolSchema }), createSchool);
+router.get('/schools/:id', validateRequest({ params: schoolIdParamSchema }), getSchool);
+```
+
+Invalid input returns HTTP `400` using the project's response envelope:
+
+```json
+{
+  "ok": false,
+  "error": "Validation failed",
+  "errors": [{ "field": "coordinates.latitude", "message": "Latitude must be between -90 and 90" }]
+}
+```
+
+Unknown fields are stripped by Zod's default object behavior, matching the convention used by `envSchema`.
