@@ -4,12 +4,13 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import morgan from 'morgan';
 
 import { appConfig, authConfig, corsConfig, env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
-import apiRouter from './routes/index.js';
 import authRoutes from './routes/auth.route.js';
+import { apiRouter } from './routes/index.js';
+import healthRoute from './routes/health.route.js';
+import { logger } from './utils/logger.js';
 
 export const createApp = (): Express => {
   const app = express();
@@ -21,9 +22,14 @@ export const createApp = (): Express => {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(cookieParser(authConfig.cookieSecret));
-  app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+  app.use((request, response, next) => {
+    const startedAt = Date.now();
+    response.on('finish', () => logger.info('http_request', { method: request.method, path: request.path, status: response.statusCode, durationMs: Date.now() - startedAt, ip: request.ip }));
+    next();
+  });
   app.use(rateLimit({ windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX_REQUESTS, standardHeaders: true, legacyHeaders: false }));
-  app.get('/health', (_request, response) => response.json({ status: 'ok' }));
+  app.use('/health', healthRoute);
+  app.use(`${appConfig.apiPrefix}/v1`, healthRoute);
   app.use(appConfig.apiPrefix, authRoutes);
   app.use(appConfig.apiPrefix, apiRouter);
   app.use(notFoundHandler);

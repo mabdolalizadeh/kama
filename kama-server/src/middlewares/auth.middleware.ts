@@ -44,7 +44,7 @@ export const authenticate: RequestHandler = async (request, response, next) => {
     request.user = user;
     next();
   } catch (error) {
-    if (error instanceof JsonWebTokenError) {
+if (error instanceof JsonWebTokenError) {
       new Responser(response).send401({ msg: 'Invalid or expired access token' });
       return;
     }
@@ -63,7 +63,7 @@ export const optionalAuthenticate: RequestHandler = async (request, _response, n
     if (user) request.user = user;
     next();
   } catch (error) {
-    if (error instanceof JsonWebTokenError) next();
+if (error instanceof JsonWebTokenError) next();
     else next(error);
   }
 };

@@ -1,6 +1,7 @@
 import app from './app.js';
 import { appConfig, env } from './config/env.js';
 import sequelize, { runMigrations, runSeeders } from './config/database.config.js';
+import { logger } from './utils/logger.js';
 
 const start = async (): Promise<void> => {
   try {
@@ -9,14 +10,14 @@ const start = async (): Promise<void> => {
     await runSeeders();
 
     const server = app.listen(appConfig.port, appConfig.host, () => {
-      console.info(`API listening on http://${appConfig.host}:${appConfig.port}`);
+      logger.info('server_listening', { host: appConfig.host, port: appConfig.port });
     });
 
     const shutdown = (signal: string) => {
-      console.info(`${signal} received; shutting down`);
+      logger.info('server_shutdown_started', { signal });
       server.close((error) => {
         if (error) {
-          console.error('HTTP server shutdown failed', error);
+          logger.error('http_server_shutdown_failed', { error: error.message });
           process.exitCode = 1;
         }
         void sequelize.close().finally(() => process.exit());
@@ -26,7 +27,9 @@ const start = async (): Promise<void> => {
     process.once('SIGINT', () => shutdown('SIGINT'));
     process.once('SIGTERM', () => shutdown('SIGTERM'));
   } catch (error) {
-    console.error('Server startup failed', error);
+    logger.error('server_startup_failed', {
+      error: error instanceof Error ? { name: error.name, message: error.message } : String(error),
+    });
     await sequelize.close().catch(() => undefined);
     process.exitCode = 1;
   }

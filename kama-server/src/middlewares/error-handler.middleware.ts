@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import { env } from '../config/env.js';
 import type { HttpError } from '../types/http.type.js';
+import { logger } from '../utils/logger.js';
 
 const errorHandler: ErrorRequestHandler = (error: HttpError, request, response, next) => {
   void next;
@@ -14,7 +15,12 @@ const errorHandler: ErrorRequestHandler = (error: HttpError, request, response, 
       : error.message || 'An unexpected error occurred';
 
   if (status >= 500) {
-    console.error('Request failed', { error, path: request.originalUrl });
+    logger.error('request_failed', {
+      error: { name: error.name, message: error.message, code },
+      method: request.method,
+      path: request.path,
+      status,
+    });
   }
 
   response.status(status).json({
