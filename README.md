@@ -89,6 +89,33 @@ Start it without reload with `npm run start --workspace=kama-server`. The server
 
 The client and admin commands are `npm run dev:client` and `npm run dev:admin`, respectively. Both currently require their workspace manifests and `dev` scripts, which are absent.
 
+### PostgreSQL and migrations
+
+Start a local PostgreSQL 17 database with Docker Compose:
+
+```sh
+docker compose up -d postgres
+```
+
+Set the database connection in `kama-server/.env` (the compose defaults are shown):
+
+```dotenv
+DB_DIALECT=postgres
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=kama
+DB_USER=kama
+DB_PASSWORD=kama_dev
+```
+
+Alternatively set `DATABASE_URL` to a PostgreSQL connection URL. Before starting the server, apply migrations and seed the default roles and permissions:
+
+```sh
+npm run db:setup --workspace=kama-server
+```
+
+Use `npm run db:migrate --workspace=kama-server` to apply pending migrations, `npm run db:seed --workspace=kama-server` to seed roles and permissions, or `npm run db:rollback --workspace=kama-server` to revert the most recent migration. The server authenticates to PostgreSQL on startup and exits with an error if the database is unavailable.
+
 ### Build, lint, and test
 
 The server is plain JavaScript and does not need a build step. Root `npm run build` runs build scripts for workspaces that define one; it currently completes without building the server. Root `npm run lint` and `npm run test` run available scripts in all workspaces, skipping workspaces without those scripts.
@@ -102,7 +129,7 @@ npm run test --workspace=kama-server
 
 Use `npm run test:watch --workspace=kama-server` to rerun tests while files change.
 
-No additional server environment variables are currently required. The `PORT` variable is optional.
+Set the PostgreSQL variables above for local development. `PORT` is optional and defaults to `3000`.
 
 ## Code Quality
 
