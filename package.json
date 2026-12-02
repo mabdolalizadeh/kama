@@ -44,5 +44,22 @@
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript-eslint": "^8.74.0"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "clsx": "^2.1.1",
+    "embla-carousel-react": "^8.6.0",
+    "lucide-react": "^1.85.0",
+    "maplibre-gl": "^6.20.0",
+    "motion": "^14.14.0",
+    "react-hook-form": "^7.92.0",
+    "react-loading-skeleton": "^3.5.0",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.2",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
   }
 }
