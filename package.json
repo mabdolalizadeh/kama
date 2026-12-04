@@ -38,12 +38,15 @@
   "homepage": "https://github.com/mabdolalizadeh/kama#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitejs/devtools-vitest": "^0.8.3",
+    "@vitest/ui": "^5.1.2",
     "concurrently": "^10.0.7",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
