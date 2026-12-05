@@ -10,10 +10,11 @@ import {
 
 const validSchool = {
   name: '  Kama High School  ',
-  city: 'Tehran',
+  slug: 'kama-high-school',
   address: 'Valiasr Street, No. 12',
   schoolType: 'private',
   gender: 'mixed',
+  districtId: '3f1c2a9e-5b7d-4c8e-9f0a-1b2c3d4e5f60',
   coordinates: { latitude: 35.7, longitude: 51.4 },
 };
 
@@ -36,6 +37,29 @@ describe('createSchoolSchema', () => {
 
   it('rejects an unknown school type', () => {
     const result = createSchoolSchema.safeParse({ ...validSchool, schoolType: 'unknown' });
+
+    assert.equal(result.success, false);
+  });
+
+  it('rejects an invalid slug', () => {
+    const result = createSchoolSchema.safeParse({ ...validSchool, slug: 'Kama School' });
+
+    assert.equal(result.success, false);
+  });
+
+  it('accepts level and facility ids', () => {
+    const result = createSchoolSchema.safeParse({
+      ...validSchool,
+      levelIds: ['3f1c2a9e-5b7d-4c8e-9f0a-1b2c3d4e5f60'],
+      facilityIds: ['7a9e1b2c-3d4e-5f60-8a9b-0c1d2e3f4a5b'],
+    });
+
+    assert.equal(result.success, true);
+  });
+
+  it('rejects duplicate level ids', () => {
+    const id = '3f1c2a9e-5b7d-4c8e-9f0a-1b2c3d4e5f60';
+    const result = createSchoolSchema.safeParse({ ...validSchool, levelIds: [id, id] });
 
     assert.equal(result.success, false);
   });
@@ -87,7 +111,7 @@ describe('createSchoolSchema', () => {
 
 describe('updateSchoolSchema', () => {
   it('accepts a partial payload', () => {
-    const result = updateSchoolSchema.safeParse({ city: 'Shiraz' });
+    const result = updateSchoolSchema.safeParse({ name: 'Kama High School (North)' });
 
     assert.equal(result.success, true);
   });
