@@ -26,7 +26,11 @@ const authConfig = {
 };
 
 const corsConfig = {
-  allowedOrigins: [...new Set([env.FRONTEND_ORIGIN, ...env.CORS_ORIGINS])],
+  allowedOrigins: [...new Set([
+    env.FRONTEND_ORIGIN,
+    ...env.CORS_ORIGINS,
+    ...(env.NODE_ENV === 'development' ? ['http://localhost:5173', 'http://127.0.0.1:5173'] : []),
+  ])],
 };
 
 const storageConfig = {

@@ -9,15 +9,15 @@ import { appConfig, authConfig, corsConfig, env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import authRoutes from './routes/auth.route.js';
 import { apiRouter } from './routes/index.js';
-import healthRoute from './routes/health.route.js';
+import { createHealthRouter } from './routes/health.route.js';
 import { logger } from './utils/logger.js';
 
-export const createApp = (): Express => {
+export const createApp = (healthRouter = createHealthRouter()): Express => {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY ? 1 : false);
   app.use(helmet());
-  app.use(cors({ origin: corsConfig.allowedOrigins, credentials: true }));
+  app.use(cors({ origin: corsConfig.allowedOrigins, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] }));
   app.use(compression());
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -28,8 +28,8 @@ export const createApp = (): Express => {
     next();
   });
   app.use(rateLimit({ windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX_REQUESTS, standardHeaders: true, legacyHeaders: false }));
-  app.use('/health', healthRoute);
-  app.use(`${appConfig.apiPrefix}/v1`, healthRoute);
+  app.use('/health', healthRouter);
+  app.use(`${appConfig.apiPrefix}/v1`, healthRouter);
   app.use(appConfig.apiPrefix, authRoutes);
   app.use(appConfig.apiPrefix, apiRouter);
   app.use(notFoundHandler);

@@ -1,6 +1,6 @@
 import { Responser } from '@mabdolalizadeh/responser';
 import type { RequestHandler } from 'express';
-import { JsonWebTokenError } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 
 import { Permission, Role, User } from '../database/models/index.js';
 import type { AuthenticatedUser, RoleAccess, UserRole } from '../types/auth.type.js';
@@ -44,7 +44,7 @@ export const authenticate: RequestHandler = async (request, response, next) => {
     request.user = user;
     next();
   } catch (error) {
-if (error instanceof JsonWebTokenError) {
+    if (error instanceof jwt.JsonWebTokenError) {
       new Responser(response).send401({ msg: 'Invalid or expired access token' });
       return;
     }
@@ -63,7 +63,7 @@ export const optionalAuthenticate: RequestHandler = async (request, _response, n
     if (user) request.user = user;
     next();
   } catch (error) {
-if (error instanceof JsonWebTokenError) next();
+    if (error instanceof jwt.JsonWebTokenError) next();
     else next(error);
   }
 };

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User } from '@phosphor-icons/react';
 import Logo from '../../assets/logo.svg?react';
 import Button from '../common/Button';
+import BackendStatus from '../feedback/BackendStatus';
 
 interface TopBarProps {
   active: string;
@@ -70,12 +71,15 @@ export default function TopBar({ active }: TopBarProps) {
         </ul>
       </div>
 
-      <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
-        <Button aria-label="ثبت نام یا ورود" className="shrink-0 gap-2 px-3 sm:px-4">
-          <User aria-hidden="true" size={18} weight="regular" />
-          <span className="hidden sm:inline">ثبت نام | ورود</span>
-        </Button>
-      </motion.div>
+      <div className="flex items-center gap-3">
+        <BackendStatus />
+        <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
+          <Button aria-label="ثبت نام یا ورود" className="shrink-0 gap-2 px-3 sm:px-4">
+            <User aria-hidden="true" size={18} weight="regular" />
+            <span className="hidden sm:inline">ثبت نام | ورود</span>
+          </Button>
+        </motion.div>
+      </div>
     </motion.header>
   );
 }

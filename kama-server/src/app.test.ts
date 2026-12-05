@@ -26,6 +26,14 @@ after(async () => {
 });
 
 describe('health endpoint', () => {
+  it('allows the local React development origin through CORS', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/health`, {
+      headers: { Origin: 'http://localhost:5173' },
+    });
+    assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+  });
+
   it('returns service health, uptime, timestamp, environment, and database status', async () => {
     const response = await fetch(`${baseUrl}/api/v1/health`);
     const payload = (await response.json()) as { success: boolean; data: Record<string, unknown> };
