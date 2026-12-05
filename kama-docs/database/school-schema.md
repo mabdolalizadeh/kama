@@ -145,10 +145,10 @@ Composite primary key: `(school_id, facility_id)`. Index on `facility_id`.
 
 ## Scope notes
 
-- Migrations are intentionally **out of scope** for this ticket, matching the
-  current architecture (models are the source of truth and the project has no
-  `sequelize-cli` setup). If the team adopts migrations, these models map
-  one-to-one to the tables above.
+- Migrations for these tables are implemented in
+  `kama-server/src/database/migrations` (see
+  [`migrations.md`](migrations.md)). Models remain the source of truth for
+  application queries.
 - Seeding Tehran districts, school levels and facilities is a separate data
   task.
 - The request validators from **S2-BE-03 (#24)** already use the same

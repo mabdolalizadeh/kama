@@ -19,7 +19,11 @@
     "format": "prettier --write \"**/*.{ts,mts,cts,js,mjs,json}\"",
     "format:check": "prettier --check \"**/*.{ts,mts,cts,js,mjs,json}\"",
     "test": "tsx --test",
-    "test:watch": "tsx --test --watch"
+    "test:watch": "tsx --test --watch",
+    "db:migrate": "tsx src/database/migrate.ts up",
+    "db:migrate:undo": "tsx src/database/migrate.ts down",
+    "db:migrate:undo:all": "tsx src/database/migrate.ts down:all",
+    "db:migrate:status": "tsx src/database/migrate.ts status"
   },
   "dependencies": {
     "@mabdolalizadeh/responser": "^1.0.0",
@@ -38,6 +42,7 @@
     "sequelize": "^6.37.8",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
+    "umzug": "^3.8.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -48,6 +53,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.6.11",
+    "pg-mem": "^3.0.14",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
