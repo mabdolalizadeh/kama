@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Dastkhat Round";
+  src: url("./assets/fonts/dastkhat/DastkhatRound-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Dastkhat Round FaNum";
+  src: url("./assets/fonts/dastkhat/DastkhatRoundFaNum-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Dastkhat BarDots";
+  src: url("./assets/fonts/dastkhat/DastkhatBarDots-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @theme {
   --color-primary: #183b36;
   --color-primary-foreground: #f7f5f0;
@@ -22,9 +46,9 @@
   --color-error: #a94438;
   --color-info: #426b78;
 
-  --font-sans: var(--font-dastkhat), Tahoma, sans-serif;
-  --font-dastkhat-family: var(--font-dastkhat), Tahoma, sans-serif;
-  --font-numeric: var(--font-dastkhat-fanum), var(--font-dastkhat), Tahoma, sans-serif;
+  --font-sans: "Dastkhat Round", sans-serif;
+  --font-heading: "Dastkhat BarDots", sans-serif;
+  --font-numeric: "Dastkhat Round FaNum", "Dastkhat Round", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-display: clamp(2.5rem, 5vw, 4.5rem);
@@ -56,7 +80,6 @@
 
 @layer base {
   :root {
-  font-family: var(--font-dastkhat-family);
   color: var(--color-foreground);
   background: var(--color-background);
   font-synthesis: none;
@@ -81,14 +104,24 @@
   }
 
   body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-dastkhat-family);
-  font-size: var(--text-body);
-  line-height: 1.9;
+    @apply font-sans;
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--text-body);
+    line-height: 1.9;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+    letter-spacing: normal;
   }
 
   button,
@@ -153,11 +186,6 @@
       transition-duration: 0.01ms !important;
     }
   }
-}
-
-@utility font-numeric {
-  font-family: var(--font-dastkhat-fanum), var(--font-dastkhat), Tahoma, sans-serif;
-  font-weight: inherit;
 }
 
 @utility container-kama {

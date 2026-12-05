@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import svgr from 'vite-plugin-svgr'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
@@ -8,5 +9,5 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [svgr(), react(), tailwindcss()],
 })
