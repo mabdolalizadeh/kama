@@ -8,10 +8,11 @@ import { createSchoolSchema, schoolQuerySchema } from '../../../src/validators/s
 
 const validSchool = {
   name: 'Kama High School',
-  city: 'Tehran',
+  slug: 'kama-high-school',
   address: 'Valiasr Street, No. 12',
   schoolType: 'private',
   gender: 'mixed',
+  districtId: '3f1c2a9e-5b7d-4c8e-9f0a-1b2c3d4e5f60',
   coordinates: { latitude: 35.7, longitude: 51.4 },
 };
 

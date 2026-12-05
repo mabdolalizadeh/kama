@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
-import { coordinatesSchema, idParamSchema, paginationQuerySchema } from './common.validator.js';
+import {
+  coordinatesSchema,
+  idParamSchema,
+  paginationQuerySchema,
+  uuidSchema,
+} from './common.validator.js';
 
 /**
- * School request schemas (issue S2-BE-03).
+ * School request schemas (issues S2-BE-03 / S2-BE-04).
  *
- * Scope: the minimal field set agreed for this ticket — identity, location,
- * type/gender enums, coordinates and the tuition range. More fields will be
- * added here when the school model and its migration land.
+ * Fields mirror the school database model: identity (name, unique slug),
+ * location (district + coordinates), type/gender enums, tuition range and
+ * publication status. Educational levels and facilities are referenced by id
+ * and resolved by the service through their join tables.
  *
  * Unknown fields are stripped by Zod's default object behavior, which matches
  * the convention already used by `envSchema`.
@@ -17,6 +23,8 @@ export const schoolTypeSchema = z.enum(['public', 'private', 'semi_private']);
 
 export const schoolGenderSchema = z.enum(['boys', 'girls', 'mixed']);
 
+export const schoolStatusSchema = z.enum(['draft', 'published', 'archived']);
+
 export const schoolSortFieldSchema = z.enum(['name', 'city', 'createdAt', 'tuitionMin']);
 
 const schoolNameSchema = z
@@ -24,6 +32,13 @@ const schoolNameSchema = z
   .trim()
   .min(2, 'Name must be at least 2 characters')
   .max(150, 'Name cannot exceed 150 characters');
+
+const schoolSlugSchema = z
+  .string()
+  .trim()
+  .min(2, 'Slug must be at least 2 characters')
+  .max(180, 'Slug cannot exceed 180 characters')
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase words separated by hyphens');
 
 const citySchema = z
   .string()
@@ -37,10 +52,17 @@ const addressSchema = z
   .min(5, 'Address must be at least 5 characters')
   .max(500, 'Address cannot exceed 500 characters');
 
+const descriptionSchema = z.string().trim().max(5000, 'Description cannot exceed 5000 characters');
+
 const tuitionSchema = z.coerce
   .number('Tuition must be a number')
   .int('Tuition must be a whole number')
   .nonnegative('Tuition cannot be negative');
+
+const uniqueIdListSchema = z
+  .array(uuidSchema)
+  .max(50, 'At most 50 ids can be provided')
+  .refine((ids) => new Set(ids).size === ids.length, 'Duplicate ids are not allowed');
 
 interface TuitionRange {
   tuitionMin?: number;
@@ -67,13 +89,18 @@ const tuitionRangeIssues = (value: TuitionRange): { path: string; message: strin
 export const createSchoolSchema = z
   .object({
     name: schoolNameSchema,
-    city: citySchema,
+    slug: schoolSlugSchema,
+    description: descriptionSchema.optional(),
     address: addressSchema,
     schoolType: schoolTypeSchema,
     gender: schoolGenderSchema,
+    districtId: uuidSchema,
     coordinates: coordinatesSchema,
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
+    status: schoolStatusSchema.optional(),
+    levelIds: uniqueIdListSchema.optional(),
+    facilityIds: uniqueIdListSchema.optional(),
   })
   .superRefine((value, context) => {
     for (const issue of tuitionRangeIssues(value)) {
@@ -84,13 +111,18 @@ export const createSchoolSchema = z
 export const updateSchoolSchema = z
   .object({
     name: schoolNameSchema.optional(),
-    city: citySchema.optional(),
+    slug: schoolSlugSchema.optional(),
+    description: descriptionSchema.optional(),
     address: addressSchema.optional(),
     schoolType: schoolTypeSchema.optional(),
     gender: schoolGenderSchema.optional(),
+    districtId: uuidSchema.optional(),
     coordinates: coordinatesSchema.optional(),
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
+    status: schoolStatusSchema.optional(),
+    levelIds: uniqueIdListSchema.optional(),
+    facilityIds: uniqueIdListSchema.optional(),
   })
   .superRefine((value, context) => {
     for (const issue of tuitionRangeIssues(value)) {

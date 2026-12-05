@@ -150,3 +150,26 @@ Invalid input returns HTTP `400` using the project's response envelope:
 ```
 
 Unknown fields are stripped by Zod's default object behavior, matching the convention used by `envSchema`.
+
+## School Admin API
+
+The school management endpoints are mounted at `/api/v1/admin/schools`. They
+require a bearer access token for an `admin` user and support list, retrieve,
+create, update and soft-delete operations.
+
+```sh
+GET    /api/v1/admin/schools
+GET    /api/v1/admin/schools/:id
+POST   /api/v1/admin/schools
+PATCH  /api/v1/admin/schools/:id
+DELETE /api/v1/admin/schools/:id
+```
+
+`SchoolService` holds the business rules (duplicate-slug checks, not-found
+handling, coordinate mapping and join-table syncing), `SchoolController` maps
+results to HTTP responses, and `authenticate` + `requireRole('admin')` guard the
+routes. The service is available from `src/modules/schools`, and the route
+grouping lives in `src/routes/index.ts`.
+
+See [`kama-docs/api/school-admin.md`](kama-docs/api/school-admin.md) for request
+and response examples, filters and error codes.
