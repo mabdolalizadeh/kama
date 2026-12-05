@@ -1,14 +1,10 @@
-import Button from "../components/common/Button";
-import BaseLayout from "../layouts/BaseLayout";
+import Hero from '../components/data-display/Hero';
+import MainLayout from '../layouts/MainLayout';
 
 export default function Home() {
-    return (
-        <BaseLayout>
-            <Button
-                onClick={() => {return;}}
-            >
-                کلیکم کن!
-            </Button>
-        </BaseLayout>
-    )
+  return (
+    <MainLayout active="home">
+      <Hero />
+    </MainLayout>
+  );
 }
