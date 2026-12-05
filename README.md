@@ -173,3 +173,24 @@ grouping lives in `src/routes/index.ts`.
 
 See [`kama-docs/api/school-admin.md`](kama-docs/api/school-admin.md) for request
 and response examples, filters and error codes.
+
+## Database Migrations
+
+The schema is managed with Umzug + Sequelize migrations in
+`kama-server/src/database/migrations`. Applied migrations are recorded in the
+`SequelizeMeta` table and every migration is reversible.
+
+```sh
+npm run db:migrate --workspace=kama-server          # apply pending migrations
+npm run db:migrate:status --workspace=kama-server   # show applied / pending
+npm run db:migrate:undo --workspace=kama-server     # revert the latest migration
+npm run db:migrate:undo:all --workspace=kama-server # revert everything
+```
+
+The integration tests run the migrations against an in-memory
+PostgreSQL-compatible database, so a real PostgreSQL server is not required for
+`npm test`.
+
+See [`kama-docs/database/migrations.md`](kama-docs/database/migrations.md) for
+the migration order, constraints, rollback behaviour and how to add a new
+migration.
