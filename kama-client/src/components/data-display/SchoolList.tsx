@@ -9,14 +9,22 @@ export default function SchoolList() {
     gender: 'boy',
     type: 'public',
     rate: 2,
-    district: 21,
+    district: {
+      name: 'تهرانسر',
+      number: 21
+    },
     image: SchoolImage,
+    population: 700
   };
   return (
     <div
-    className='w-full p-10'
+    className='w-full p-10 grid grid-cols-4 gap-5'
     >
         <SchoolCard school={sampleSchool} />
+        <SchoolCard school={sampleSchool} />
+        <SchoolCard school={sampleSchool} />
+        <SchoolCard school={sampleSchool} />
+
     </div>
   );
 }
