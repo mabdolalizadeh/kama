@@ -70,17 +70,17 @@ export default function Hero() {
   return (
     <section
       dir="rtl"
-      className="relative isolate min-h-122.5 overflow-hidden rounded-b-[100px] flex justify-between text-[#123f36] sm:min-h-122.5"
+      className="relative isolate flex min-h-122.5 justify-between overflow-hidden rounded-b-[100px] text-[#123f36] sm:min-h-122.5 lg:min-h-[42rem] xl:min-h-[46rem]"
     >
       <motion.div
         {...reveal(0.08)}
-        className="w-[50%] flex flex-col justify-start items-start p-18"
+        className="flex w-[50%] flex-col items-start justify-start p-8 sm:p-12 lg:w-[48%] lg:justify-center lg:p-16 xl:p-20"
       >
         {/* texts */}
-        <div className="w-full flex flex-col gap-3">
-          <Text varient="h1">انتخاب مدرسه مناسب،</Text>
-          <Text varient="h1">با اطمینان و آگاهی</Text>
-          <Text varient="p" className="text-lg w-100 mt-5">
+        <div className="flex w-full flex-col gap-3 lg:gap-4">
+          <Text varient="h1" className="lg:text-6xl xl:text-7xl">انتخاب مدرسه مناسب،</Text>
+          <Text varient="h1" className="lg:text-6xl xl:text-7xl">با اطمینان و آگاهی</Text>
+          <Text varient="p" className="mt-5 w-full max-w-xl text-lg lg:mt-7 lg:text-2xl lg:leading-relaxed">
             کاما به شما کمک می‌کند، مدارس را جست‌وجو، مقایسه و با اطمینان کامل انتخاب کنید.
           </Text>
         </div>
@@ -167,7 +167,7 @@ export default function Hero() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.9, delay: 0.2, ease: 'easeOut' }}
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-0 z-10 w-[min(200px,42vw)]"
+        className="pointer-events-none absolute bottom-0 right-0 z-10 w-[min(200px,42vw)] lg:w-[min(260px,20vw)]"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -191,10 +191,11 @@ export default function Hero() {
       <motion.img
         src={school}
         alt=""
-        width={750}
+        width={1050}
         initial={reduceMotion ? false : { opacity: 0, x: -28 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.9, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        className="w-[50%] self-center object-contain lg:w-[56%] lg:max-w-[58rem] xl:w-[58%]"
       />
     </section>
   );
