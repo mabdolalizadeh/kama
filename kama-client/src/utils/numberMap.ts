@@ -37,7 +37,7 @@ function oneToEnglish(pnum: PersianNumber): number {
   }
 }
 
-export function mapToPersin(num: number | string): string {
+export function mapToPersian(num: number | string): string {
   const strNum: string = num.toString();
 
   return strNum.replace(/[0-9]/g, oneToPersian);
