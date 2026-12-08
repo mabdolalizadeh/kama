@@ -1,7 +1,42 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
+  "compilerOptions": {
+    "paths": {
+      "src/*": [
+        "./src/*"
+      ]
+    },
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2020",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": [
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/vite-env.d.ts",
+    "src/routes/**/*.tsx",
+    "src/layouts/**/*.tsx",
+    "src/components/shared/**/*.tsx",
+    "src/components/provider/**/*.tsx",
+    "src/components/dashboards/modern/**/*.tsx",
+    "src/views/dashboards/**/*.tsx",
+    "src/views/school/**/*.tsx",
+    "src/views/authentication/**/*.tsx",
+    "src/components/ui/{accordion,alert,avatar,badge,breadcrumb,button,card,checkbox,collapsible,dialog,dropdown-menu,input,label,popover,progress,radio-group,scroll-area,select,separator,sheet,skeleton,sonner,switch,table,tabs,textarea,tooltip}.tsx"
   ]
 }

@@ -1,75 +1,22 @@
-# React + TypeScript + Vite
+# کاما | پنل مدیریت مدارس
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+رابط مدیریت فارسی و راست‌چین برای مالکان و نمایندگان مجاز مدارس. برنامه بر پایه کد واقعی نسخه React قالب Tailwind Admin و شاخه `dev` ساخته شده است؛ سورس اصلی قالب در `src/` حفظ شده و چیدمان، کتابخانه اجزا، مسیریابی، نوار کناری، سربرگ، صفحات ورود، جدول‌ها، فرم‌ها و نمودارهای خود قالب استفاده می‌شوند.
 
-Currently, two official plugins are available:
+## پیش‌نیازها و راه‌اندازی
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node.js 20.19+ یا 22.12+ و npm لازم است.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev
+npm run build
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## ساختار
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+کد قالب در مسیرهای `src/layouts`, `src/components`, `src/views`, `src/routes` و `src/css` قرار دارد. فهرست مدرسه‌ای در `src/layouts/full/vertical/sidebar/sidebaritems.ts` تعریف شده و داده‌های نمایشی داشبورد در `src/components/dashboards/modern` هستند. فونت‌های Dastkhat و مجوزشان در `src/assets/fonts/dastkhat` نگهداری می‌شوند.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## داده نمونه و مجوز
 
-```
+شاخص‌ها، آمار، ارزیابی و دیدگاه‌های داشبورد داده‌های نمونه‌اند؛ هیچ API یا محاسبه رتبه‌بندی واقعی پیاده‌سازی نشده است. مجوز MIT قالب در `TAILWIND-ADMIN-LICENSE.md` و فایل راهنمای upstream در `TEMPLATE-README.md` ثبت شده‌اند.

@@ -1,0 +1,4 @@
+export const fa = {
+ title:'کاما | پنل مدیریت مدارس', nav:{ overview:'نمای کلی', dashboard:'داشبورد', school:'مدیریت مدرسه', schoolInfo:'اطلاعات مدرسه', facilities:'امکانات و خدمات', gallery:'گالری تصاویر', location:'اطلاعات تماس و موقعیت مکانی', evaluation:'ارزیابی و رتبه‌بندی', evaluationStatus:'وضعیت ارزیابی', metrics:'سنجه‌های ارزیابی', results:'نتایج ارزیابی', rank:'رتبه مدرسه', feedback:'نظرات و بازخوردها', reviews:'نظرات کاربران', reply:'پاسخ به نظرات', reports:'گزارش‌ها و آمار', views:'آمار بازدید', performance:'عملکرد مدرسه', account:'مدیریت حساب', profile:'پروفایل کاربری', settings:'تنظیمات حساب', notifications:'اعلان‌ها', logout:'خروج از حساب' },
+ sampleNotice:'داده‌های این پنل نمایشی هستند و اطلاعات واقعی مدرسه نیستند.', dashboardTitle:'داشبورد مدرسه', school:'دبیرستان مهر', profileCompletion:'درصد تکمیل پروفایل مدرسه',
+}

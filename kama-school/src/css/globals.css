@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+@import './app.css';
+@import './layouts/container.css' layer(utilities);
+@import './layouts/sidebar.css' layer(utilities);
+@import './layouts/header.css' layer(utilities);
+@import './override/reboot.css' layer(utilities);
+@import 'tw-animate-css';
+@font-face{font-family:'Dastkhat Round';src:url('../assets/fonts/dastkhat/DastkhatRound-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Dastkhat BarDots';src:url('../assets/fonts/dastkhat/DastkhatBarDots-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Dastkhat Round FaNum';src:url('../assets/fonts/dastkhat/DastkhatRoundFaNum-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@custom-variant dark (&:is(.dark *));
+@theme{
+ --font-sans:'Dastkhat Round',sans-serif;--font-heading:'Dastkhat BarDots',sans-serif;--font-numeric:'Dastkhat Round FaNum','Dastkhat Round',sans-serif;
+ --color-brand-50:#f8f2ed;--color-brand-100:#efe1d7;--color-brand-200:#dfc4b1;--color-brand-300:#cfa78b;--color-brand-400:#bf8b68;--color-brand-500:#b87753;--color-brand-600:#9d6040;--color-brand-700:#7e4c34;--color-brand-800:#603a29;--color-brand-900:#42281d;
+ --shadow-lg:0 1rem 3rem rgba(0,0,0,.12);--shadow-sm:0 .125rem .25rem rgba(0,0,0,.06);--shadow-md:0 1px 4px rgba(133,146,173,.14);
+}
+html,body,#root{min-height:100%;direction:rtl}html,main{scroll-behavior:smooth}body{font-family:'Dastkhat Round',sans-serif;font-variant-numeric:lining-nums}h1,h2,h3,h4,h5,h6,.card-title{font-family:'Dastkhat BarDots','Dastkhat Round',sans-serif}button,input,select,textarea{font-family:'Dastkhat Round',sans-serif}
+:root{--primary:#b87753;--secondary:#d7ad91;--lightprimary:color-mix(in oklab,#b87753 12%,transparent);--lightsecondary:color-mix(in oklab,#d7ad91 16%,transparent);--sidebar-primary:#b87753;--sidebar-accent:color-mix(in oklab,#b87753 12%,transparent);--ring:#b87753;--chart-1:#b87753;--chart-2:#d7ad91;--info:#8e9da8;--success:#6e9a80;--warning:#c59b50;--error:#bb7774}
+.dark{--primary:#ce9879;--secondary:#dac0ac;--sidebar-primary:#ce9879;--ring:#ce9879;--chart-1:#ce9879;--chart-2:#dac0ac}
+
+[dir=rtl] input,[dir=rtl] textarea{ text-align:right } [dir=rtl] input[type=email],[dir=rtl] input[type=password],[dir=rtl] input[type=tel]{direction:rtl}
