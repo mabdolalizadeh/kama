@@ -20,10 +20,10 @@ export default function SchoolList() {
     <div
     className='w-full p-10 grid grid-cols-4 gap-5'
     >
-        <SchoolCard school={sampleSchool} />
-        <SchoolCard school={sampleSchool} />
-        <SchoolCard school={sampleSchool} />
-        <SchoolCard school={sampleSchool} />
+        <SchoolCard school={sampleSchool} delay={0} />
+        <SchoolCard school={sampleSchool} delay={0.08} />
+        <SchoolCard school={sampleSchool} delay={0.16} />
+        <SchoolCard school={sampleSchool} delay={0.24} />
 
     </div>
   );

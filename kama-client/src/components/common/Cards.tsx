@@ -7,7 +7,7 @@ import {
   useTransform,
 } from 'motion/react';
 import type { PointerEvent } from 'react';
-import { ArrowLeft, Book, MapPin, School as SchoolIcon, Star, UserGroup } from 'lucide-react';
+import { Book, MapPin, School as SchoolIcon, Star, UserGroup } from 'lucide-react';
 import {
   mapSchoolGender,
   mapSchoolGrade,
@@ -18,15 +18,16 @@ import { cn } from '../../utils/cn';
 import Text from '../common/Headings';
 import { mapToPersian } from '../../utils/numberMap';
 import { StudentIcon } from '@phosphor-icons/react';
-import Button from './Button';
+import { ArrowButton } from './Button';
 import { IconBadge } from './IconBadge';
 
 interface SchoolCardProps {
   school: School;
   className?: string;
+  delay?: number;
 }
 
-export default function SchoolCard({ school, className }: SchoolCardProps) {
+export default function SchoolCard({ school, className, delay = 0 }: SchoolCardProps) {
   const reduceMotion = useReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -53,11 +54,11 @@ export default function SchoolCard({ school, className }: SchoolCardProps) {
       dir="rtl"
       onPointerMove={handlePointerMove}
       onPointerLeave={resetPointer}
-      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       whileHover={reduceMotion ? undefined : { y: -5 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
         'relative w-fit overflow-hidden rounded-2xl bg-amber-50 shadow-md transition-shadow duration-300 hover:shadow-elevated select-none',
         className,
@@ -140,15 +141,9 @@ export default function SchoolCard({ school, className }: SchoolCardProps) {
           </div>
         </div>
 
-        <Button>
+        <ArrowButton>
           جزئیات بیشتر
-          <IconBadge
-            Icon={ArrowLeft}
-            tone="plain"
-            className="size-9 rounded-2xl border-0 bg-white/15 text-current shadow-none"
-            iconClassName="size-4"
-          />
-        </Button>
+        </ArrowButton>
       </div>
     </motion.article>
   );
