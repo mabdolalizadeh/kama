@@ -12,10 +12,14 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@neshan-maps-platform/maplibre-sdk": "^6.16.0",
     "@phosphor-icons/react": "^2.1.10",
     "axios": "^1.22.0",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-map-gl": "^8.1.3",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
