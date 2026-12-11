@@ -87,7 +87,7 @@ npm run dev:server
 
 Start it without reload with `npm run start --workspace=kama-server`. The server listens on port 3000 by default; set `PORT` to choose another port. `GET /health` returns a JSON health response.
 
-The client and admin commands are `npm run dev:client` and `npm run dev:admin`, respectively. Both currently require their workspace manifests and `dev` scripts, which are absent.
+The client and admin commands are `npm run dev:client` and `npm run dev:admin`, respectively.
 
 ### PostgreSQL and migrations
 
@@ -111,14 +111,15 @@ DB_PASSWORD=kama_dev
 Alternatively set `DATABASE_URL` to a PostgreSQL connection URL. Before starting the server, apply migrations and seed the default roles and permissions:
 
 ```sh
-npm run db:setup --workspace=kama-server
+npm run db:migrate --workspace=kama-server
+npm run db:seed --workspace=kama-server
 ```
 
-Use `npm run db:migrate --workspace=kama-server` to apply pending migrations, `npm run db:seed --workspace=kama-server` to seed roles and permissions, or `npm run db:rollback --workspace=kama-server` to revert the most recent migration. The server authenticates to PostgreSQL on startup and exits with an error if the database is unavailable.
+Use `npm run db:migrate:undo --workspace=kama-server` to revert the most recent migration. The server authenticates to PostgreSQL on startup and exits with an error if the database is unavailable.
 
 ### Build, lint, and test
 
-The server is plain JavaScript and does not need a build step. Root `npm run build` runs build scripts for workspaces that define one; it currently completes without building the server. Root `npm run lint` and `npm run test` run available scripts in all workspaces, skipping workspaces without those scripts.
+Root `npm run build` builds the client, admin and server TypeScript projects. Root `npm run lint` and `npm run test` run available scripts in all workspaces, skipping workspaces without those scripts.
 
 Run server checks directly:
 
@@ -212,6 +213,8 @@ npm run db:migrate --workspace=kama-server          # apply pending migrations
 npm run db:migrate:status --workspace=kama-server   # show applied / pending
 npm run db:migrate:undo --workspace=kama-server     # revert the latest migration
 npm run db:migrate:undo:all --workspace=kama-server # revert everything
+npm run db:seed --workspace=kama-server             # seed roles and permissions
+npm run db:seed:undo --workspace=kama-server        # revert the latest seeder
 ```
 
 The integration tests run the migrations against an in-memory

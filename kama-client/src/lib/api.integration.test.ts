@@ -12,7 +12,10 @@ let baseUrl: string;
 beforeAll(async () => {
   const app = express();
   app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
-  app.use('/api/v1', createHealthRouter(async () => undefined));
+  app.use(
+    '/api/v1',
+    createHealthRouter(async () => undefined),
+  );
   server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const address = server.address();
@@ -22,12 +25,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
 });
 
 describe('API health client', () => {
   it('fetches and parses a health response from the backend', async () => {
     const result = await fetchHealth();
-    expect(result.data.status).toBe('healthy');
+    expect(result.body.status).toBe('healthy');
   });
 });

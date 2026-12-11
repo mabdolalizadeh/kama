@@ -10,15 +10,21 @@ afterEach(() => vi.clearAllMocks());
 describe('BackendStatus', () => {
   it('shows connected when the API and database are healthy', async () => {
     vi.mocked(fetchHealth).mockResolvedValue({
-      success: true,
-      data: { status: 'healthy', uptime: 1, timestamp: new Date().toISOString(), environment: 'test', db: 'healthy' },
-      meta: null,
-      error: null,
+      ok: true,
+      body: {
+        status: 'healthy',
+        uptime: 1,
+        timestamp: new Date().toISOString(),
+        environment: 'test',
+        db: 'healthy',
+      },
     });
 
     render(<BackendStatus />);
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ارتباط با سرور برقرار است'));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('ارتباط با سرور برقرار است'),
+    );
   });
 
   it('shows offline when the health endpoint cannot be reached', async () => {
@@ -26,6 +32,8 @@ describe('BackendStatus', () => {
 
     render(<BackendStatus />);
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ارتباط با سرور برقرار نیست'));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('ارتباط با سرور برقرار نیست'),
+    );
   });
 });

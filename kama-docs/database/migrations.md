@@ -9,19 +9,30 @@ ESM + TypeScript setup, which `sequelize-cli` does not support cleanly.
 ```
 kama-server/src/database/
 ├── migrate.ts                 # CLI entry point
-├── migrator.ts                # Umzug instance + migration loader
+├── migrator.ts                # Umzug instances (migrations + seeders)
 ├── migration-helpers.ts       # shared column/constraint helpers
-└── migrations/
-    ├── 20261205000001-create-role.ts
-    ├── 20261205000002-create-permission.ts
-    ├── 20261205000003-create-user.ts
-    ├── 20261205000004-create-district.ts
-    ├── 20261205000005-create-school-level.ts
-    ├── 20261205000006-create-facility.ts
-    ├── 20261205000007-create-school.ts
-    ├── 20261205000008-create-school-level-mapping.ts
-    └── 20261205000009-create-school-facility.ts
+├── migrations/
+│   ├── 20261129000100-create-auth-tables.ts
+│   ├── 20261205000004-create-district.ts
+│   ├── 20261205000005-create-school-level.ts
+│   ├── 20261205000006-create-facility.ts
+│   ├── 20261205000007-create-school.ts
+│   ├── 20261205000008-create-school-level-mapping.ts
+│   └── 20261205000009-create-school-facility.ts
+└── seeders/
+    └── 20261129000100-default-roles-permissions.ts
 ```
+
+The auth tables (`users`, `roles`, `permissions`, `user_roles`,
+`role_permissions`, `auth_tokens`) keep the lowercase names used by the
+authentication foundation. School entities use PascalCase table names.
+
+> If a local database was created with the temporary duplicate auth migrations
+> that were removed during the merge, drop and recreate it before running the
+> current migrations.
+
+The runner accepts both `up(queryInterface)` (auth foundation) and
+`up({ context })` (school migrations) signatures.
 
 Files are applied in filename order. Applied migrations are recorded in the
 `SequelizeMeta` table, so running `up` twice only applies new files.
@@ -34,6 +45,8 @@ npm run db:migrate --workspace=kama-server          # apply pending migrations
 npm run db:migrate:status --workspace=kama-server   # show applied / pending
 npm run db:migrate:undo --workspace=kama-server     # revert the latest migration
 npm run db:migrate:undo:all --workspace=kama-server # revert everything
+npm run db:seed --workspace=kama-server             # run pending seeders
+npm run db:seed:undo --workspace=kama-server        # revert the latest seeder
 ```
 
 The runner reads the same environment variables as the server (`DB_NAME`,
@@ -49,15 +62,18 @@ npx tsx src/database/migrate.ts up
 
 | Order | Table                | Notes                                        |
 | ----- | -------------------- | -------------------------------------------- |
-| 1     | `Role`               | unique role name                             |
-| 2     | `Permission`         | unique permission key                        |
-| 3     | `User`               | unique email/phone, status enum, soft delete |
-| 4     | `District`           | unique `(province, city, code)`              |
-| 5     | `SchoolLevel`        | unique level code, ordered by `sort_order`   |
-| 6     | `Facility`           | unique facility slug                         |
-| 7     | `School`             | unique slug, district FK, enums, soft delete |
-| 8     | `SchoolLevelMapping` | composite PK, cascading FKs                  |
-| 9     | `SchoolFacility`     | composite PK, cascading FKs                  |
+| 1     | `users`              | unique email/phone, status enum, soft delete |
+| 2     | `roles`              | unique role name                             |
+| 3     | `permissions`        | unique permission key                        |
+| 4     | `user_roles`         | user/role join table                         |
+| 5     | `role_permissions`   | role/permission join table                   |
+| 6     | `auth_tokens`        | hashed refresh/reset tokens                  |
+| 7     | `District`           | unique `(province, city, code)`              |
+| 8     | `SchoolLevel`        | unique level code, ordered by `sort_order`   |
+| 9     | `Facility`           | unique facility slug                         |
+| 10    | `School`             | unique slug, district FK, enums, soft delete |
+| 11    | `SchoolLevelMapping` | composite PK, cascading FKs                  |
+| 12    | `SchoolFacility`     | composite PK, cascading FKs                  |
 
 Database-level constraints added on top of the model rules:
 
@@ -75,8 +91,9 @@ lookups.
 
 Every migration implements `down`. PostgreSQL keeps enum types after a table is
 dropped, so `down` also drops the generated enum types explicitly
-(`enum_User_status`, `enum_School_school_type`, `enum_School_gender`,
-`enum_School_status`). Rolling back all migrations leaves only `SequelizeMeta`.
+(`enum_users_status`, `enum_auth_tokens_type`, `enum_School_school_type`,
+`enum_School_gender`, `enum_School_status`). Rolling back all migrations leaves
+only `SequelizeMeta`.
 
 ## Tests
 
@@ -84,7 +101,7 @@ dropped, so `down` also drops the generated enum types explicitly
 migrations against an in-memory PostgreSQL-compatible database (`pg-mem`) and
 asserts that:
 
-1. all nine migrations apply to a clean database,
+1. all seven migrations apply to a clean database,
 2. rolling back to zero removes every table (only `SequelizeMeta` remains),
 3. migrations can be re-applied after a full rollback,
 4. `down` reverts exactly the latest migration.

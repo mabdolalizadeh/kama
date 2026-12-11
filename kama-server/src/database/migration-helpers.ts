@@ -28,6 +28,30 @@ export const timestamps = (options: { paranoid?: boolean } = {}) => ({
     : {}),
 });
 
+export type MigrationContext = QueryInterface & { context: QueryInterface };
+
+/**
+ * Bridges the two migration signatures used in the codebase.
+ *
+ * Older migrations (the auth foundation) export `up(queryInterface)`, while
+ * newer ones export `up({ context })` (Umzug's `MigrationParams`). The wrapper
+ * exposes the query interface directly *and* through a `context` property, so
+ * both forms receive a working `QueryInterface`.
+ */
+export const createMigrationContext = (context: QueryInterface): MigrationContext => {
+  const wrapper = new Proxy(context, {
+    get(target, property, receiver) {
+      if (property === 'context') {
+        return receiver;
+      }
+
+      return Reflect.get(target, property, receiver);
+    },
+  });
+
+  return wrapper as MigrationContext;
+};
+
 export const isPostgres = (context: QueryInterface): boolean =>
   context.sequelize.getDialect() === 'postgres';
 

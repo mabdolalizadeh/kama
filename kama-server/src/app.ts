@@ -37,4 +37,6 @@ export const createApp = (healthRouter = createHealthRouter()): Express => {
   return app;
 };
 
-export default createApp;
+export const app = createApp();
+
+export default app;

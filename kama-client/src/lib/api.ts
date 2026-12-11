@@ -9,16 +9,15 @@ const api = axios.create({
 });
 
 export interface HealthResponse {
-  success: boolean;
-  data: {
+  ok: boolean;
+  body: {
     status: 'healthy' | 'unhealthy';
     uptime: number;
     timestamp: string;
     environment: string;
     db: 'healthy' | 'unavailable';
   };
-  meta: null;
-  error: { code: string; message: string } | null;
+  error?: string;
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {

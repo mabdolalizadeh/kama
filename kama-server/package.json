@@ -23,7 +23,9 @@
     "db:migrate": "tsx src/database/migrate.ts up",
     "db:migrate:undo": "tsx src/database/migrate.ts down",
     "db:migrate:undo:all": "tsx src/database/migrate.ts down:all",
-    "db:migrate:status": "tsx src/database/migrate.ts status"
+    "db:migrate:status": "tsx src/database/migrate.ts status",
+    "db:seed": "tsx src/database/migrate.ts seed",
+    "db:seed:undo": "tsx src/database/migrate.ts seed:undo"
   },
   "dependencies": {
     "@mabdolalizadeh/responser": "^1.0.0",

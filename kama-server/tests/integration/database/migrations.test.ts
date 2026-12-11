@@ -16,14 +16,20 @@ const { createMigrator } = await import('../../../src/database/migrator.js');
 const EXPECTED_TABLES = [
   'District',
   'Facility',
-  'Permission',
-  'Role',
   'School',
   'SchoolFacility',
   'SchoolLevel',
   'SchoolLevelMapping',
-  'User',
+  'auth_tokens',
+  'permissions',
+  'role_permissions',
+  'roles',
+  'user_roles',
+  'users',
 ];
+
+const sortTables = (tables: string[]): string[] =>
+  [...tables].sort((left, right) => left.localeCompare(right));
 
 const createTestDatabase = (): InstanceType<typeof Sequelize> => {
   const memory = newDb({ autoCreateForeignKeyIndices: true });
@@ -86,8 +92,8 @@ describe('database migrations', () => {
 
     const applied = await migrator.up();
 
-    assert.equal(applied.length, 9);
-    assert.deepEqual(await tableNames(database), [...EXPECTED_TABLES, 'SequelizeMeta'].sort());
+    assert.equal(applied.length, 7);
+    assert.deepEqual(await tableNames(database), sortTables([...EXPECTED_TABLES, 'SequelizeMeta']));
   });
 
   it('rolls back every migration and migrates a clean database again', async () => {
@@ -97,7 +103,7 @@ describe('database migrations', () => {
     await migrator.up();
     const reverted = await migrator.down({ to: 0 });
 
-    assert.equal(reverted.length, 9);
+    assert.equal(reverted.length, 7);
     assert.deepEqual(await tableNames(database), ['SequelizeMeta']);
 
     // pg-mem keeps inline UNIQUE constraint names after dropTable, so a fresh
@@ -109,7 +115,7 @@ describe('database migrations', () => {
     const freshMigrator = await createMigrator({ database, quiet: true });
     const reapplied = await freshMigrator.up();
 
-    assert.equal(reapplied.length, 9);
+    assert.equal(reapplied.length, 7);
   });
 
   it('enforces unique slugs, enums and check constraints', async () => {

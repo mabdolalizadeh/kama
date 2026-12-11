@@ -1,14 +1,13 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
-import { createApp } from './app.js';
+import app from './app.js';
 import sequelize from './config/database.config.js';
 import { appConfig } from './config/env.js';
 
 export const startServer = async (): Promise<void> => {
   await sequelize.authenticate();
 
-  const app = createApp();
   const server = createServer(app);
 
   server.listen(appConfig.port, appConfig.host, () => {

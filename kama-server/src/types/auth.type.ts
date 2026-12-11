@@ -13,6 +13,8 @@ export interface TokenOptions {
 
 export interface AuthenticatedUser {
   id: string;
+  sub: string;
+  role: UserRole;
   roles: string[];
   permissions: string[];
 }

@@ -1,17 +1,20 @@
 import sequelize from '../config/database.config.js';
-import { createMigrator } from './migrator.js';
+import { createMigrator, createSeeder } from './migrator.js';
 
 /**
- * CLI for migrations. Usage: `tsx src/database/migrate.ts <command>`.
+ * CLI for migrations and seeders.
+ * Usage: `tsx src/database/migrate.ts <command>`.
  *
  * Commands:
  *   up          apply all pending migrations
  *   down        revert the most recent migration
  *   down:all    revert every applied migration
  *   status      show applied and pending migrations
+ *   seed        run all pending seeders
+ *   seed:undo   revert the most recent seeder
  */
 
-const COMMANDS = ['up', 'down', 'down:all', 'status'] as const;
+const COMMANDS = ['up', 'down', 'down:all', 'status', 'seed', 'seed:undo'] as const;
 
 type Command = (typeof COMMANDS)[number];
 
@@ -23,6 +26,13 @@ const run = async (): Promise<void> => {
 
   if (!isCommand(command)) {
     throw new Error(`Unknown command "${command}". Expected one of: ${COMMANDS.join(', ')}`);
+  }
+
+  if (command === 'seed' || command === 'seed:undo') {
+    const seeder = await createSeeder();
+    const seeded = command === 'seed' ? await seeder.up() : await seeder.down();
+    console.log(`${command === 'seed' ? 'Applied' : 'Reverted'} ${seeded.length} seeder(s).`);
+    return;
   }
 
   const migrator = await createMigrator();
@@ -65,7 +75,7 @@ run()
     await sequelize.close();
   })
   .catch(async (error: unknown) => {
-    console.error('Migration failed:', error);
+    console.error('Database command failed:', error);
     await sequelize.close().catch(() => undefined);
     process.exitCode = 1;
   });

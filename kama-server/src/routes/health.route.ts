@@ -18,16 +18,15 @@ export function createHealthRouter(
 
     const healthy = database === 'healthy';
     response.status(healthy ? 200 : 503).json({
-      success: healthy,
-      data: {
+      ok: healthy,
+      body: {
         status: healthy ? 'healthy' : 'unhealthy',
         uptime: process.uptime(),
         timestamp: new Date().toISOString(),
         environment: process.env.NODE_ENV ?? 'development',
         db: database,
       },
-      meta: null,
-      error: healthy ? null : { code: 'database_unavailable', message: 'Database is unavailable' },
+      ...(healthy ? {} : { error: 'Database is unavailable' }),
     });
   });
 

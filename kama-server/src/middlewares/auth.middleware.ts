@@ -73,7 +73,9 @@ export const requireRole = (...roles: UserRole[]): RequestHandler => (request, r
     new Responser(response).send401();
     return;
   }
-  if (!roles.includes(request.user.role) && !roles.some((role) => request.user?.roles.includes(role))) {
+  const userRoles = request.user.roles ?? [];
+
+  if (!roles.includes(request.user.role) && !roles.some((role) => userRoles.includes(role))) {
     new Responser(response).send403();
     return;
   }

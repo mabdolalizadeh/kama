@@ -12,7 +12,7 @@ const labels: Record<Status, string> = {
 
 export default function BackendStatus() {
   const [status, setStatus] = useState<Status>('checking');
-  const [health, setHealth] = useState<HealthResponse['data'] | null>(null);
+  const [health, setHealth] = useState<HealthResponse['body'] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -22,8 +22,8 @@ export default function BackendStatus() {
       try {
         const result = await fetchHealth();
         if (!active) return;
-        setHealth(result.data);
-        setStatus(result.success && result.data.db === 'healthy' ? 'connected' : 'degraded');
+        setHealth(result.body);
+        setStatus(result.ok && result.body.db === 'healthy' ? 'connected' : 'degraded');
       } catch {
         if (!active) return;
         setHealth(null);

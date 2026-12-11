@@ -2,9 +2,11 @@
 
 Backlog item: **S2-BE-01 — Design school database schema (#22)**
 
-Source of truth: `kama-server/src/database/models/`. Models follow the existing
-conventions (`User`, `Role`, `Permission`): PascalCase table names, `underscored`
-columns, UUID primary keys and `timestamps: true`.
+Source of truth: `kama-server/src/database/models/`. School entities use
+PascalCase table names (`School`, `District`, ...), while the authentication
+foundation keeps its existing lowercase names (`users`, `roles`,
+`permissions`). All models use `underscored` columns, UUID primary keys and
+`timestamps: true`.
 
 ## Entities
 

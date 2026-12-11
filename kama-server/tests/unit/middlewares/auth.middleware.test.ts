@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 
 import type { NextFunction, Request, Response } from 'express';
 
@@ -13,6 +13,7 @@ process.env.COOKIE_SECRET = 'c'.repeat(32);
 
 const { authenticate, requireRole } = await import('../../../src/middlewares/auth.middleware.js');
 const { signAccessToken } = await import('../../../src/utils/token.utils.js');
+const { User } = await import('../../../src/database/models/index.js');
 
 interface ResponseState {
   statusCode?: number;
@@ -49,44 +50,63 @@ const createNext = (): { next: NextFunction; wasCalled: () => boolean } => {
   return { next, wasCalled: () => called };
 };
 
+afterEach(() => {
+  mock.restoreAll();
+});
+
 describe('authenticate', () => {
-  it('rejects a request without a bearer token', () => {
+  it('rejects a request without a bearer token', async () => {
     const { response, state } = createResponse();
     const { next, wasCalled } = createNext();
 
-    authenticate(createRequest(), response, next);
+    await authenticate(createRequest(), response, next);
 
     assert.equal(wasCalled(), false);
     assert.equal(state.statusCode, 401);
     assert.equal(state.body?.ok, false);
   });
 
-  it('rejects an invalid token', () => {
+  it('rejects an invalid token', async () => {
     const { response, state } = createResponse();
     const { next, wasCalled } = createNext();
 
-    authenticate(createRequest('Bearer not-a-valid-token'), response, next);
+    await authenticate(createRequest('Bearer not-a-valid-token'), response, next);
 
     assert.equal(wasCalled(), false);
     assert.equal(state.statusCode, 401);
   });
 
-  it('attaches the token payload and calls next for a valid token', () => {
+  it('loads the user and attaches roles for a valid token', async () => {
+    const roles = [{ name: 'admin', permissions: [{ key: 'schools.read' }] }];
+    mock.method(User, 'findByPk', async () => ({
+      id: 'user-1',
+      status: 'active',
+      get: () => roles,
+    }));
+
     const { response } = createResponse();
     const request = createRequest(`Bearer ${signAccessToken({ sub: 'user-1', role: 'admin' })}`);
     const { next, wasCalled } = createNext();
 
-    authenticate(request, response, next);
+    await authenticate(request, response, next);
 
     assert.equal(wasCalled(), true);
-    assert.deepEqual(request.user, { sub: 'user-1', role: 'admin' });
+    assert.deepEqual(request.user, {
+      id: 'user-1',
+      sub: 'user-1',
+      role: 'admin',
+      roles: ['admin'],
+      permissions: ['schools.read'],
+    });
   });
 });
 
 describe('requireRole', () => {
   it('rejects an authenticated user without the required role', () => {
     const { response, state } = createResponse();
-    const request = { user: { sub: 'user-2', role: 'user' } } as unknown as Request;
+    const request = {
+      user: { id: 'user-2', sub: 'user-2', role: 'user', roles: ['user'], permissions: [] },
+    } as unknown as Request;
     const { next, wasCalled } = createNext();
 
     requireRole('admin')(request, response, next);
@@ -97,7 +117,9 @@ describe('requireRole', () => {
 
   it('allows an administrator', () => {
     const { response } = createResponse();
-    const request = { user: { sub: 'user-1', role: 'admin' } } as unknown as Request;
+    const request = {
+      user: { id: 'user-1', sub: 'user-1', role: 'admin', roles: ['admin'], permissions: [] },
+    } as unknown as Request;
     const { next, wasCalled } = createNext();
 
     requireRole('admin')(request, response, next);
