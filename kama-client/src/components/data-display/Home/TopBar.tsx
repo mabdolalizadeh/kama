@@ -1,9 +1,9 @@
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '@phosphor-icons/react';
-import Logo from '../../assets/logo.svg?react';
-import Button from '../common/Button';
-import BackendStatus from '../feedback/BackendStatus';
+import Logo from '../../../assets/logo.svg?react';
+import Button from '../../common/Button';
+import BackendStatus from '../../feedback/BackendStatus';
 
 interface TopBarProps {
   active: string;

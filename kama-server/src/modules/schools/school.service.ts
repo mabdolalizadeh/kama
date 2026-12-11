@@ -14,9 +14,9 @@ import {
   SchoolFacility,
   SchoolLevel,
   SchoolLevelMapping,
-  type SchoolGender,
-  type SchoolStatus,
-  type SchoolType,
+  SchoolGender,
+  SchoolStatus,
+  SchoolType,
 } from '../../database/models/index.js';
 import { AppError } from '../../utils/app-error.js';
 import type {
@@ -92,10 +92,6 @@ const toAttributes = (input: UpdateSchoolInput): Partial<InferAttributes<School>
     attributes.tuitionMax = input.tuitionMax;
   }
 
-  if (input.status !== undefined) {
-    attributes.status = input.status as SchoolStatus;
-  }
-
   return attributes;
 };
 
@@ -159,7 +155,10 @@ export class SchoolService {
   async create(input: CreateSchoolInput): Promise<School> {
     await this.assertSlugAvailable(input.slug);
 
-    const school = await School.create(toAttributes(input) as InferCreationAttributes<School>);
+    const school = await School.create({
+      ...toAttributes(input),
+      publishedAt: null,
+    } as InferCreationAttributes<School>);
 
     await this.replaceLevels(school.id, input.levelIds);
     await this.replaceFacilities(school.id, input.facilityIds);
@@ -194,6 +193,23 @@ export class SchoolService {
 
     // `paranoid` on the model turns this into a soft delete.
     await school.destroy();
+  }
+
+  async transitionStatus(id: string, status: SchoolStatus): Promise<School> {
+    const school = await School.findByPk(id);
+    if (!school) throw new AppError(404, 'School not found');
+
+    const transitions: Record<string, string[]> = {
+      [SchoolStatus.DRAFT]: [SchoolStatus.PUBLISHED],
+      [SchoolStatus.PUBLISHED]: [SchoolStatus.ARCHIVED],
+      [SchoolStatus.ARCHIVED]: [SchoolStatus.DRAFT],
+    };
+    if (!transitions[school.status].includes(status)) {
+      throw new AppError(409, `Cannot change school status from ${school.status} to ${status}`);
+    }
+
+    await school.update({ status, publishedAt: status === 'published' ? new Date() : null });
+    return this.getById(id);
   }
 
   private async assertSlugAvailable(slug: string, excludeId?: string): Promise<void> {

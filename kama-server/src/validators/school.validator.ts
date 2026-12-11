@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SchoolStatus } from '../database/models/school.model.js';
 
 import {
   coordinatesSchema,
@@ -98,7 +99,6 @@ export const createSchoolSchema = z
     coordinates: coordinatesSchema,
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
-    status: schoolStatusSchema.optional(),
     levelIds: uniqueIdListSchema.optional(),
     facilityIds: uniqueIdListSchema.optional(),
   })
@@ -120,7 +120,6 @@ export const updateSchoolSchema = z
     coordinates: coordinatesSchema.optional(),
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
-    status: schoolStatusSchema.optional(),
     levelIds: uniqueIdListSchema.optional(),
     facilityIds: uniqueIdListSchema.optional(),
   })
@@ -147,6 +146,7 @@ export const schoolQuerySchema = paginationQuerySchema.extend({
 });
 
 export const schoolIdParamSchema = idParamSchema;
+export const schoolStatusTransitionSchema = z.object({ status: z.nativeEnum(SchoolStatus) });
 
 export type CreateSchoolInput = z.infer<typeof createSchoolSchema>;
 export type UpdateSchoolInput = z.infer<typeof updateSchoolSchema>;

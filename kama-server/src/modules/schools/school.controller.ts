@@ -44,6 +44,11 @@ export class SchoolController {
 
     new Responser(response).send204();
   };
+
+  transitionStatus = async (request: Request, response: Response): Promise<void> => {
+    const school = await this.service.transitionStatus(request.params.id as string, request.body.status);
+    new Responser(response).send200({ body: school });
+  };
 }
 
 export default SchoolController;

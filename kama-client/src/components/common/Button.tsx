@@ -47,7 +47,7 @@ type IconButtonProps = Omit<ButtonProps, 'children' | 'aria-label'> & {
 
 export function IconButton({ icon, label, className, ...props }: IconButtonProps) {
   return (
-    <Button {...props} aria-label={label} title={label} className={cn('size-10 !p-0', className)}>
+    <Button {...props} aria-label={label} title={label} className={cn('size-10 p-0!', className)}>
       <span aria-hidden="true" className="size-5 [&>svg]:size-full">
         {icon}
       </span>

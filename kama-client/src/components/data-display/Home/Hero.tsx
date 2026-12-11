@@ -1,10 +1,10 @@
-import school from '../../assets/school-nobg.png';
-import Text from '../common/Headings';
-import { SearchInput, Select } from '../common/Inputs';
+import school from '../../../assets/school-nobg.png';
+import Text from '../../common/Headings';
+import { SearchInput, Select } from '../../common/Inputs';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BookOpen, MapPin, School, Search, Users, type LucideIcon } from 'lucide-react';
-import Button from '../common/Button';
+import Button from '../../common/Button';
 
 
 interface SchoolFilter {
@@ -70,7 +70,7 @@ export default function Hero() {
   return (
     <section
       dir="rtl"
-      className="relative isolate flex min-h-122.5 justify-between overflow-hidden rounded-b-[100px] text-[#123f36] sm:min-h-122.5 lg:min-h-[42rem] xl:min-h-[46rem]"
+      className="relative isolate flex min-h-122.5 justify-between overflow-hidden rounded-b-[100px] p-10 text-[#123f36] sm:min-h-122.5 lg:min-h-[42rem] xl:min-h-[46rem]"
     >
       <motion.div
         {...reveal(0.08)}

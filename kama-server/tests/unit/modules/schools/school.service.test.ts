@@ -165,3 +165,22 @@ describe('SchoolService.remove', () => {
     );
   });
 });
+
+describe('SchoolService.transitionStatus', () => {
+  it('records publication time and returns the updated school', async () => {
+    let updated: Record<string, unknown> | undefined;
+    const school = { id: 'school-1', status: 'draft', update: async (values: Record<string, unknown>) => { updated = values; } };
+    mock.method(schoolModel, 'findByPk', async () => school);
+    const result = await new SchoolService().transitionStatus('school-1', 'published' as never);
+    assert.equal(updated?.status, 'published');
+    assert.ok(updated?.publishedAt instanceof Date);
+    assert.equal(result, school);
+  });
+
+  it('rejects invalid transitions', async () => {
+    const school = { id: 'school-1', status: 'draft', update: async () => assert.fail('must not update') };
+    mock.method(schoolModel, 'findByPk', async () => school);
+    await assert.rejects(() => new SchoolService().transitionStatus('school-1', 'archived' as never),
+      (error: unknown) => error instanceof AppError && error.statusCode === 409);
+  });
+});
