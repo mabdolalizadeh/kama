@@ -72,3 +72,17 @@ No unfinished assigned issues specifically map to `kama-evaluator`.
 ## Other
 
 No additional unfinished assigned issues were identified. Issues #22 and #23 are closed and implementation appears in `kama-server`; #24 does not appear among the 34 assigned issues returned.
+
+## School discovery frontend cycle — 2026-12-14
+
+Implemented on `feature/S2-school-discovery-ui` from `master` at `942054c`:
+
+- #36: added `/schools`, responsive listing layout, and reuse of the existing `SchoolCard`.
+- #37: added Persian search/type/gender/district-or-city/level/tuition controls, URL query state, clearing filters, pagination reset, 300 ms request debounce, and abort protection against stale responses.
+- #42: added API-metadata pagination, loading skeletons, empty results, error state, and retry.
+- #38: added `/schools/:slug` profile structure; it displays only returned school, district, level, facility, address, and description data. Ratings/reviews/assessment values are not invented.
+- #45: added mocked frontend tests for result/card display, loading/empty state, request errors/retry, and search query.
+
+The API adapter calls `GET /schools` and `GET /schools/:slug`. These shapes/parameters are provisional and isolated in `kama-client/src/lib/api.ts`, guided by the issue descriptions and existing API response envelope. Backend issues #27, #28, and #29 are assigned to `aminmm1379`; no backend code was changed. Live API integration, contract alignment, and end-to-end testing remain pending those endpoints.
+
+Verification: `kama-client` build and lint pass; tests pass (4 files, 8 tests). The tests use mocked responses and do not assert that the public backend endpoints are operational. The commit was pushed on the feature branch; issues remain open pending backend integration, required review, and merge.

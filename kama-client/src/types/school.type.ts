@@ -1,15 +1,20 @@
-type schoolType = 'public' | 'private' | 'special' | 'sampad';
+type schoolType = 'public' | 'private' | 'special' | 'sampad' | 'semi_private';
 type schoolGrade = 'elementary' | 'middle' | 'high';
 
 export interface School {
   name: string;
+  slug?: string;
   district: District;
   type: schoolType;
-  gender: 'boy' | 'girl';
-  grade: schoolGrade;
-  rate: number;
-  image: string;
-  population: number;
+  gender: 'boy' | 'girl' | 'mixed';
+  grade?: schoolGrade;
+  levels?: string[];
+  rate?: number;
+  image?: string;
+  population?: number;
+  address?: string;
+  description?: string | null;
+  facilities?: string[];
 }
 
 interface District {
@@ -27,6 +32,8 @@ export function mapSchoolType(scht: schoolType): string {
       return 'نمونه دولتی';
     case 'sampad':
       return 'سمپاد';
+    case 'semi_private':
+      return 'نیمه‌دولتی';
   }
 }
 
@@ -41,10 +48,11 @@ export function mapSchoolGrade(schg: schoolGrade): string {
   }
 }
 
-export function mapSchoolGender(schgr: 'boy' | 'girl'): string {
+export function mapSchoolGender(schgr: 'boy' | 'girl' | 'mixed'): string {
   if (schgr === 'boy') {
     return 'پسرانه';
-  } else {
+  } else if (schgr === 'girl') {
     return 'دخترانه';
   }
+  return 'مختلط';
 }

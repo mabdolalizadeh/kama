@@ -8,6 +8,8 @@ import {
 } from 'motion/react';
 import type { PointerEvent } from 'react';
 import { Book, MapPin, School as SchoolIcon, Star, UserGroup } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import SchoolImage from '../../assets/school.png';
 import {
   mapSchoolGender,
   mapSchoolGrade,
@@ -18,7 +20,6 @@ import { cn } from '../../utils/cn';
 import Text from '../common/Headings';
 import { mapToPersian } from '../../utils/numberMap';
 import { StudentIcon } from '@phosphor-icons/react';
-import { ArrowButton } from './Button';
 import { IconBadge } from './IconBadge';
 
 interface SchoolCardProps {
@@ -73,25 +74,18 @@ export default function SchoolCard({ school, className, delay = 0 }: SchoolCardP
       )}
 
       <div className="relative z-10 overflow-hidden rounded-2xl">
+        {school.rate !== undefined && <div className="absolute flex flex-row-reverse items-center justify-center gap-2 rounded-full bg-white px-3 py-1 z-50 left-3 top-3">
+          <Text varient="p" className="font-bold">{mapToPersian(school.rate)}</Text>
+          <IconBadge Icon={Star} tone="amber" className="size-8 rounded-xl border-0 shadow-none" iconClassName="size-4 fill-amber-400 stroke-amber-500" />
+        </div>}
         <motion.img
-          src={school.image}
+          src={school.image ?? SchoolImage}
           alt={`تصویر مدرسه ${school.name}`}
           className="block h-auto w-full"
           whileHover={reduceMotion ? undefined : { scale: 1.025 }}
           transition={{ duration: 0.55, ease: 'easeOut' }}
         />
 
-        {/* rating stars */}
-        <div className="absolute flex flex-row-reverse items-center justify-center gap-2 rounded-full bg-white px-3 py-1 z-50 left-3 top-3">
-          <Text varient="p" className='font-bold'>{mapToPersian(school.rate)}</Text>
-          <IconBadge
-            Icon={Star}
-            tone="amber"
-            className="size-8 rounded-xl border-0 shadow-none"
-            iconClassName="size-4 fill-amber-400 stroke-amber-500"
-          />
-          {/* <Star className='size-4 fill-amber-400 stroke-amber-500'/> */}
-        </div>
       </div>
 
       <div className="relative z-10 flex flex-col gap-3 p-2">
@@ -104,25 +98,25 @@ export default function SchoolCard({ school, className, delay = 0 }: SchoolCardP
             Icon={MapPin}
             tone="teal"
           />
-          منطقه {mapToPersian(school.district.number)}، {school.district.name}
+          {school.district.number ? `منطقه ${mapToPersian(school.district.number)}، ` : ''}{school.district.name}
         </div>
 
         <div className="grid grid-cols-2 gap-1 items-center justify-center">
-          <div className="flex items-center justify-start gap-1 font-semibold">
+          {school.population !== undefined && <div className="flex items-center justify-start gap-1 font-semibold">
             <IconBadge
               Icon={UserGroup}
               tone="green"
             />
-            {mapToPersian(school.population)}+ دانش‌آموز
-          </div>
+            {school.population !== undefined && `${mapToPersian(school.population)}+ دانش‌آموز`}
+          </div>}
 
-          <div className="flex items-center justify-start gap-1 font-semibold">
+          {(school.grade || school.levels?.length) && <div className="flex items-center justify-start gap-1 font-semibold">
             <IconBadge
               Icon={Book}
               tone="rose"
             />
-            دوره {mapSchoolGrade(school.grade)}
-          </div>
+            {school.levels?.length ? school.levels.join('، ') : school.grade ? `دوره ${mapSchoolGrade(school.grade)}` : ''}
+          </div>}
 
           <div className="flex items-center justify-start gap-1 font-semibold">
             <IconBadge
@@ -141,9 +135,9 @@ export default function SchoolCard({ school, className, delay = 0 }: SchoolCardP
           </div>
         </div>
 
-        <ArrowButton>
-          جزئیات بیشتر
-        </ArrowButton>
+        <Link to={school.slug ? `/schools/${school.slug}` : '/schools'} aria-label={`جزئیات مدرسه ${school.name}`} className="group inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          جزئیات بیشتر <span aria-hidden="true">←</span>
+        </Link>
       </div>
     </motion.article>
   );
