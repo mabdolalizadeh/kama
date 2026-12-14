@@ -257,14 +257,43 @@ export async function requestPasswordReset({ identifier }: PasswordResetRequestI
   if (!user || user.status !== UserStatus.ACTIVE) return { message: RESET_REQUEST_MESSAGE };
 
   const resetToken = generateRefreshToken();
-  const storedToken = await AuthToken.create({
-    userId: user.id,
-    type: AuthTokenType.PASSWORD_RESET,
-    tokenHash: hashToken(resetToken),
-    expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
-    revokedAt: null,
-    deviceInfo: null,
+  const storedToken = await sequelize.transaction(async (transaction) => {
+    // Serialize reset issuance per user so concurrent requests cannot leave
+    // more than one active reset token.
+    const lockedUser = await User.findByPk(user.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!lockedUser || lockedUser.status !== UserStatus.ACTIVE) {
+      return null;
+    }
+
+    await AuthToken.update(
+      { revokedAt: new Date() },
+      {
+        where: {
+          userId: user.id,
+          type: AuthTokenType.PASSWORD_RESET,
+          revokedAt: null,
+        },
+        transaction,
+      },
+    );
+
+    return AuthToken.create(
+      {
+        userId: user.id,
+        type: AuthTokenType.PASSWORD_RESET,
+        tokenHash: hashToken(resetToken),
+        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+        revokedAt: null,
+        deviceInfo: null,
+      },
+      { transaction },
+    );
   });
+  if (!storedToken) return { message: RESET_REQUEST_MESSAGE };
+
   const resetUrl = new URL('/reset-password', env.FRONTEND_ORIGIN);
   resetUrl.searchParams.set('token', resetToken);
 
@@ -314,7 +343,13 @@ export async function resetPassword({ token, newPassword }: ResetPasswordInput) 
     }
 
     await user.update({ passwordHash: hashedPassword }, { transaction });
-    await resetRecord.update({ revokedAt: new Date() }, { transaction });
+    await AuthToken.update(
+      { revokedAt: new Date() },
+      {
+        where: { userId: user.id, type: AuthTokenType.PASSWORD_RESET, revokedAt: null },
+        transaction,
+      },
+    );
     await AuthToken.update(
       { revokedAt: new Date() },
       {
