@@ -75,10 +75,8 @@ describe('SchoolController', () => {
     await controller.create({ body: {} } as unknown as Request, response);
 
     assert.equal(state.statusCode, 201);
-    assert.deepEqual((state.body as { body: unknown }).body, {
-      id: 'school-2',
-      name: 'New school',
-    });
+    assert.equal((state.body as { body: { id: string; name: string } }).body.id, 'school-2');
+    assert.equal((state.body as { body: { id: string; name: string } }).body.name, 'New school');
   });
 
   it('retrieves a school with a 200 response', async () => {

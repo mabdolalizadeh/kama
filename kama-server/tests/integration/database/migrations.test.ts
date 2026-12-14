@@ -20,6 +20,7 @@ const EXPECTED_TABLES = [
   'SchoolFacility',
   'SchoolLevel',
   'SchoolLevelMapping',
+  'SchoolMedia',
   'auth_tokens',
   'permissions',
   'role_permissions',
@@ -92,7 +93,7 @@ describe('database migrations', () => {
 
     const applied = await migrator.up();
 
-    assert.equal(applied.length, 7);
+    assert.equal(applied.length, 9);
     assert.deepEqual(await tableNames(database), sortTables([...EXPECTED_TABLES, 'SequelizeMeta']));
   });
 
@@ -103,7 +104,7 @@ describe('database migrations', () => {
     await migrator.up();
     const reverted = await migrator.down({ to: 0 });
 
-    assert.equal(reverted.length, 7);
+    assert.equal(reverted.length, 9);
     assert.deepEqual(await tableNames(database), ['SequelizeMeta']);
 
     // pg-mem keeps inline UNIQUE constraint names after dropTable, so a fresh
@@ -115,7 +116,7 @@ describe('database migrations', () => {
     const freshMigrator = await createMigrator({ database, quiet: true });
     const reapplied = await freshMigrator.up();
 
-    assert.equal(reapplied.length, 7);
+    assert.equal(reapplied.length, 9);
   });
 
   it('enforces unique slugs, enums and check constraints', async () => {
@@ -185,7 +186,7 @@ describe('database migrations', () => {
 
     assert.deepEqual(
       reverted.map((migration) => migration.name),
-      ['20261205000009-create-school-facility'],
+      ['20261205000011-create-school-media'],
     );
   });
 });

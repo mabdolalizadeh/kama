@@ -8,6 +8,7 @@ import School from './school.model.js';
 import SchoolFacility from './school-facility.model.js';
 import SchoolLevel from './school-level.model.js';
 import SchoolLevelMapping from './school-level-mapping.model.js';
+import SchoolMedia from './school-media.model.js';
 import User from './user.model.js';
 
 District.hasMany(School, { foreignKey: 'districtId', as: 'schools' });
@@ -37,6 +38,19 @@ Facility.belongsToMany(School, {
   foreignKey: 'facilityId',
   otherKey: 'schoolId',
   as: 'schools',
+});
+
+School.hasMany(SchoolMedia, {
+  foreignKey: 'schoolId',
+  as: 'media',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
+});
+SchoolMedia.belongsTo(School, {
+  foreignKey: 'schoolId',
+  as: 'school',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE',
 });
 
 User.belongsToMany(Role, {
@@ -85,6 +99,7 @@ export {
   SchoolFacility,
   SchoolLevel,
   SchoolLevelMapping,
+  SchoolMedia,
   sequelize,
   User,
 };

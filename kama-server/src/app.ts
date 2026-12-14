@@ -1,11 +1,14 @@
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import path from 'node:path';
+import swaggerUi from 'swagger-ui-express';
 
-import { appConfig, authConfig, corsConfig, env } from './config/env.js';
+import { appConfig, authConfig, corsConfig, env, storageConfig, swaggerConfig } from './config/env.js';
+import { swaggerDocument } from './config/swagger.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import authRoutes from './routes/auth.route.js';
 import { apiRouter } from './routes/index.js';
@@ -28,6 +31,19 @@ export const createApp = (healthRouter = createHealthRouter()): Express => {
     next();
   });
   app.use(rateLimit({ windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX_REQUESTS, standardHeaders: true, legacyHeaders: false }));
+  app.use('/uploads', express.static(path.resolve(storageConfig.localDirectory)));
+  if (swaggerConfig.enabled) {
+    app.use(
+      swaggerConfig.path,
+      (_request: Request, response: Response, next: NextFunction) => {
+        // Swagger UI ships inline scripts/styles; Helmet's CSP would block them.
+        response.removeHeader('Content-Security-Policy');
+        next();
+      },
+      swaggerUi.serve,
+      swaggerUi.setup(swaggerDocument),
+    );
+  }
   app.use('/health', healthRouter);
   app.use(`${appConfig.apiPrefix}/v1`, healthRouter);
   app.use(appConfig.apiPrefix, authRoutes);
