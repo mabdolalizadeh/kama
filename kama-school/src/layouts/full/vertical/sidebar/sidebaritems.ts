@@ -6,6 +6,7 @@ export interface MenuItem { heading?: string; children?: ChildItem[] }
 const SidebarContent: MenuItem[] = [
   { heading: 'نمای کلی', children: [{ id: uniqueId(), name: 'داشبورد', icon: 'solar:widget-2-linear', url: '/' }] },
   { heading: 'مدیریت مدرسه', children: [
+    { id: uniqueId(), name: 'فهرست مدارس', icon: 'solar:buildings-2-linear', url: '/admin/schools' },
     { id: uniqueId(), name: 'اطلاعات مدرسه', icon: 'solar:buildings-2-linear', url: '/school/profile' },
     { id: uniqueId(), name: 'امکانات و خدمات', icon: 'solar:widget-4-linear', url: '/school/facilities' },
     { id: uniqueId(), name: 'گالری تصاویر', icon: 'solar:gallery-linear', url: '/school/gallery' },

@@ -6,7 +6,7 @@ type Variant = 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'a';
 type HeadingProps = {
   children: ReactNode;
   className?: string;
-  varient: Variant;
+  varient?: Variant;
 } & Omit<HTMLAttributes<HTMLElement>, 'className' | 'children'> &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'>;
 
@@ -19,7 +19,7 @@ const styles: Record<Variant, string> = {
   a: 'text-inherit underline-offset-4 hover:underline',
 };
 
-export default function Text({ children, className, varient, ...props }: HeadingProps) {
+export default function Text({ children, className, varient='p', ...props }: HeadingProps) {
   const classes = cn(styles[varient], className);
 
   switch (varient) {

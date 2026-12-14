@@ -98,7 +98,6 @@ export const createSchoolSchema = z
     coordinates: coordinatesSchema,
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
-    status: schoolStatusSchema.optional(),
     levelIds: uniqueIdListSchema.optional(),
     facilityIds: uniqueIdListSchema.optional(),
   })
@@ -120,7 +119,6 @@ export const updateSchoolSchema = z
     coordinates: coordinatesSchema.optional(),
     tuitionMin: tuitionSchema.optional(),
     tuitionMax: tuitionSchema.optional(),
-    status: schoolStatusSchema.optional(),
     levelIds: uniqueIdListSchema.optional(),
     facilityIds: uniqueIdListSchema.optional(),
   })
@@ -158,6 +156,7 @@ export const schoolQuerySchema = paginationQuerySchema
   });
 
 export const schoolIdParamSchema = idParamSchema;
+export const schoolStatusTransitionSchema = z.object({ status: schoolStatusSchema });
 
 export const schoolSlugParamSchema = z.object({
   slug: z

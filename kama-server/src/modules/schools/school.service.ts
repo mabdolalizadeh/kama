@@ -285,16 +285,10 @@ export class SchoolService {
   async create(input: CreateSchoolInput): Promise<School> {
     await this.assertSlugAvailable(input.slug);
 
-    const attributes = toAttributes(input);
-
-    if (input.status === 'published') {
-      attributes.status = SchoolStatus.PUBLISHED;
-      attributes.publishedAt = new Date();
-    }
-
-    const school = await School.create(
-      attributes as InferCreationAttributes<School>,
-    );
+    const school = await School.create({
+      ...toAttributes(input),
+      publishedAt: null,
+    } as InferCreationAttributes<School>);
 
     await this.replaceLevels(school.id, input.levelIds);
     await this.replaceFacilities(school.id, input.facilityIds);
@@ -311,10 +305,6 @@ export class SchoolService {
 
     if (input.slug !== undefined && input.slug !== school.slug) {
       await this.assertSlugAvailable(input.slug, id);
-    }
-
-    if (input.status !== undefined && input.status !== school.status) {
-      this.applyStatus(school, input.status as SchoolStatus);
     }
 
     await school.update(toAttributes(input));
@@ -337,6 +327,11 @@ export class SchoolService {
     }
 
     return this.getById(id);
+  }
+
+  // Alias kept for callers that still use the original transition endpoint name.
+  async transitionStatus(id: string, status: SchoolStatus): Promise<School> {
+    return this.updateStatus(id, status);
   }
 
   async remove(id: string): Promise<void> {

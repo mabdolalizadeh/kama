@@ -80,13 +80,19 @@ export class SchoolController {
     new Responser(response).send204();
   };
 
-  updateStatus = async (request: Request, response: Response): Promise<void> => {    const { status } = request.body as SchoolStatusUpdateInput;
+  updateStatus = async (request: Request, response: Response): Promise<void> => {
+    const { status } = request.body as SchoolStatusUpdateInput;
     const school = await this.service.updateStatus(
       request.params.id as string,
       status as SchoolStatus,
     );
 
     new Responser(response).send200({ body: serializeAdminSchool(school) });
+  };
+
+  // Alias kept for the admin dashboard's status action.
+  transitionStatus = async (request: Request, response: Response): Promise<void> => {
+    await this.updateStatus(request, response);
   };
 
   assignFacilities = async (request: Request, response: Response): Promise<void> => {

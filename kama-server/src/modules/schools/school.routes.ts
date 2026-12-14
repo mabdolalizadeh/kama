@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { authenticate, requireRole } from '../../middlewares/auth.middleware.js';
+import { authenticate, authorize, requireRole } from '../../middlewares/auth.middleware.js';
 import { validateRequest } from '../../middlewares/validate.middleware.js';
 import {
   createSchoolSchema,
@@ -51,6 +51,7 @@ schoolRouter.put(
 
 schoolRouter.patch(
   '/:id/status',
+  authorize('schools.publish'),
   validateRequest({ params: schoolIdParamSchema, body: schoolStatusUpdateSchema }),
   controller.updateStatus,
 );

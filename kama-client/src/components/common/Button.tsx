@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { cn } from '../../utils/cn';
+import { ArrowLeft } from 'lucide-react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outlined' | 'ghost';
 
@@ -46,12 +47,7 @@ type IconButtonProps = Omit<ButtonProps, 'children' | 'aria-label'> & {
 
 export function IconButton({ icon, label, className, ...props }: IconButtonProps) {
   return (
-    <Button
-      {...props}
-      aria-label={label}
-      title={label}
-      className={cn('size-10 !p-0', className)}
-    >
+    <Button {...props} aria-label={label} title={label} className={cn('size-10 p-0!', className)}>
       <span aria-hidden="true" className="size-5 [&>svg]:size-full">
         {icon}
       </span>
@@ -77,5 +73,24 @@ export function ButtonGroup({ children, className, label }: ButtonGroupProps) {
     >
       {children}
     </div>
+  );
+}
+
+interface ArrowButtonProps extends Omit<ComponentProps<typeof Button>, 'children'> {
+  children: ReactNode;
+}
+
+export function ArrowButton({ children, className, ...props }: ArrowButtonProps) {
+  return (
+    <Button
+      className={cn('group', className)}
+      {...props}
+    >
+      {children}
+      <ArrowLeft
+        size={15}
+        className="transition-transform duration-300 ease-out group-hover:-translate-x-1 group-focus-visible:-translate-x-1"
+      />
+    </Button>
   );
 }
