@@ -52,6 +52,7 @@ class School extends Model<InferAttributes<School>, InferCreationAttributes<Scho
   declare tuitionMax: number | null;
   declare status: SchoolStatus;
   declare publishedAt: Date | null;
+  declare archivedAt: Date | null;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: Date | null;
@@ -143,7 +144,14 @@ School.init(
       allowNull: false,
       defaultValue: SchoolStatus.DRAFT,
     },
-    publishedAt: { type: DataTypes.DATE, allowNull: true },
+    publishedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    archivedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,

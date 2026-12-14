@@ -18,9 +18,13 @@ kama-server/src/database/
 │   ├── 20261205000006-create-facility.ts
 │   ├── 20261205000007-create-school.ts
 │   ├── 20261205000008-create-school-level-mapping.ts
-│   └── 20261205000009-create-school-facility.ts
+│   ├── 20261205000009-create-school-facility.ts
+│   ├── 20261205000010-add-school-publication.ts
+│   └── 20261205000011-create-school-media.ts
 └── seeders/
-    └── 20261129000100-default-roles-permissions.ts
+    ├── 20261129000100-default-roles-permissions.ts
+    ├── 20261205000010-seed-school-reference-data.ts
+    └── 20261205000011-seed-sample-schools.ts
 ```
 
 The auth tables (`users`, `roles`, `permissions`, `user_roles`,
@@ -74,6 +78,17 @@ npx tsx src/database/migrate.ts up
 | 10    | `School`             | unique slug, district FK, enums, soft delete |
 | 11    | `SchoolLevelMapping` | composite PK, cascading FKs                  |
 | 12    | `SchoolFacility`     | composite PK, cascading FKs                  |
+| 13    | `School` (columns)   | `published_at` and `archived_at`             |
+| 14    | `SchoolMedia`        | school FK, image metadata, ordered by `sort_order` |
+
+Seeded reference data (idempotent, safe to run repeatedly):
+
+- Tehran municipal districts 1–22 (`District`).
+- Educational levels: preschool, primary, lower secondary, upper secondary.
+- Facilities: library, laboratory, computer room, sports hall, swimming pool,
+  auditorium, cafeteria, prayer room.
+- Three clearly labelled fictional schools (`sample-school-*`). They are seeded
+  as drafts and the seeder is a no-op when `NODE_ENV=production`.
 
 Database-level constraints added on top of the model rules:
 
@@ -101,7 +116,7 @@ only `SequelizeMeta`.
 migrations against an in-memory PostgreSQL-compatible database (`pg-mem`) and
 asserts that:
 
-1. all seven migrations apply to a clean database,
+1. all nine migrations apply to a clean database,
 2. rolling back to zero removes every table (only `SequelizeMeta` remains),
 3. migrations can be re-applied after a full rollback,
 4. `down` reverts exactly the latest migration.

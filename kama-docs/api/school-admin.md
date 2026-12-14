@@ -14,13 +14,22 @@ Administrator-only CRUD endpoints for schools.
 
 ## Endpoints
 
-| Method   | Path                        | Description                          |
-| -------- | --------------------------- | ------------------------------------ |
-| `GET`    | `/api/v1/admin/schools`     | List schools with pagination/filters |
-| `GET`    | `/api/v1/admin/schools/:id` | Retrieve one school with relations   |
-| `POST`   | `/api/v1/admin/schools`     | Create a school                      |
-| `PATCH`  | `/api/v1/admin/schools/:id` | Update a school                      |
-| `DELETE` | `/api/v1/admin/schools/:id` | Soft-delete a school                 |
+| Method   | Path                                    | Description                          |
+| -------- | --------------------------------------- | ------------------------------------ |
+| `GET`    | `/api/v1/admin/schools`                 | List schools with pagination/filters |
+| `GET`    | `/api/v1/admin/schools/:id`             | Retrieve one school with relations   |
+| `POST`   | `/api/v1/admin/schools`                 | Create a school                      |
+| `PATCH`  | `/api/v1/admin/schools/:id`             | Update a school                      |
+| `DELETE` | `/api/v1/admin/schools/:id`             | Soft-delete a school                 |
+| `PATCH`  | `/api/v1/admin/schools/:id/status`      | Change publication status            |
+| `PUT`    | `/api/v1/admin/schools/:id/facilities`  | Replace assigned facilities          |
+| `GET`    | `/api/v1/admin/schools/:id/media`       | List school images                   |
+| `POST`   | `/api/v1/admin/schools/:id/media`       | Upload a school image                |
+| `DELETE` | `/api/v1/admin/schools/:id/media/:mediaId` | Delete a school image             |
+
+Interactive documentation for every endpoint is served at `/api-docs` when
+`API_DOCS_ENABLED=true` (the default). The generated OpenAPI document matches
+the request/response shapes described here.
 
 ### List
 
@@ -34,8 +43,13 @@ Query parameters (all optional):
 | `sortOrder`  | `asc` \| `desc`                                 | `desc`      |
 | `search`     | string (matches school name)                    | –           |
 | `city`       | string (matches district city)                  | –           |
+| `districtId` | UUID                                            | –           |
 | `schoolType` | `public` \| `private` \| `semi_private`         | –           |
 | `gender`     | `boys` \| `girls` \| `mixed`                    | –           |
+| `levelId`    | UUID (educational level)                        | –           |
+| `facilityId` | UUID (facility)                                 | –           |
+| `tuitionMin` | integer ≥ 0                                     | –           |
+| `tuitionMax` | integer ≥ 0                                     | –           |
 
 Response body:
 
@@ -84,6 +98,46 @@ Returns `200` with the updated school.
 ### Delete
 
 Performs a soft delete (`paranoid` model) and returns `204 No Content`.
+
+### Publication status
+
+`PATCH /api/v1/admin/schools/:id/status` with `{ "status": "published" }`.
+
+Allowed transitions:
+
+| From        | To                      |
+| ----------- | ----------------------- |
+| `draft`     | `published`             |
+| `published` | `archived`              |
+| `archived`  | `draft`, `published`    |
+
+Publishing sets `publishedAt` and clears `archivedAt`; archiving sets
+`archivedAt`. Any other transition returns `409`.
+
+### Facilities
+
+`PUT /api/v1/admin/schools/:id/facilities` with `{ "facilityIds": ["..."] }`
+replaces the school's facility assignments. Unknown ids return `400`. Facilities
+can also be assigned during create/update through `facilityIds`.
+
+### Media
+
+`POST /api/v1/admin/schools/:id/media` accepts a JSON body:
+
+```json
+{
+  "filename": "campus.jpg",
+  "mimeType": "image/jpeg",
+  "data": "<base64-encoded bytes>",
+  "altText": "School campus",
+  "sortOrder": 0
+}
+```
+
+Allowed types are `image/jpeg`, `image/png`, `image/webp` and `image/gif`;
+decoded files are limited to 5 MB. Files are written to `STORAGE_LOCAL_DIR`
+(`uploads` by default) and served from `/uploads/...`. Deleting a media record
+removes the stored file as well.
 
 ## Errors
 

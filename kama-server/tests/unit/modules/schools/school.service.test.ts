@@ -9,10 +9,14 @@ process.env.JWT_ACCESS_SECRET = 'a'.repeat(32);
 process.env.JWT_REFRESH_SECRET = 'b'.repeat(32);
 process.env.COOKIE_SECRET = 'c'.repeat(32);
 
-const { SchoolService } = await import('../../../../src/modules/schools/school.service.js');
+const { SchoolService, buildSearchVariants } = await import(
+  '../../../../src/modules/schools/school.service.js'
+);
 const { default: School } = await import('../../../../src/database/models/school.model.js');
 const { default: SchoolLevelMapping } =
   await import('../../../../src/database/models/school-level-mapping.model.js');
+const { default: Facility } = await import('../../../../src/database/models/facility.model.js');
+const { SchoolStatus } = await import('../../../../src/database/models/index.js');
 const { AppError } = await import('../../../../src/utils/app-error.js');
 
 type FindAndCountAll = (...args: unknown[]) => Promise<{ rows: unknown[]; count: number }>;
@@ -166,21 +170,94 @@ describe('SchoolService.remove', () => {
   });
 });
 
-describe('SchoolService.transitionStatus', () => {
-  it('records publication time and returns the updated school', async () => {
-    let updated: Record<string, unknown> | undefined;
-    const school = { id: 'school-1', status: 'draft', update: async (values: Record<string, unknown>) => { updated = values; } };
-    mock.method(schoolModel, 'findByPk', async () => school);
-    const result = await new SchoolService().transitionStatus('school-1', 'published' as never);
-    assert.equal(updated?.status, 'published');
-    assert.ok(updated?.publishedAt instanceof Date);
-    assert.equal(result, school);
+describe('SchoolService.list visibility and search', () => {
+  it('restricts public listings to published schools', async () => {
+    let received: Record<string, unknown> | undefined;
+
+    mock.method(schoolModel, 'findAndCountAll', async (options: unknown) => {
+      received = options as Record<string, unknown>;
+      return { rows: [], count: 0 };
+    });
+
+    await new SchoolService().list(
+      { page: 1, limit: 20, sortBy: 'createdAt', sortOrder: 'desc' },
+      { publicOnly: true },
+    );
+
+    assert.equal((received?.where as Record<string, unknown>).status, SchoolStatus.PUBLISHED);
   });
 
-  it('rejects invalid transitions', async () => {
-    const school = { id: 'school-1', status: 'draft', update: async () => assert.fail('must not update') };
+  it('builds Persian and Arabic search variants', () => {
+    const variants = buildSearchVariants('مدرسه ي ك');
+
+    assert.ok(variants.includes('مدرسه ي ك'));
+    assert.ok(variants.some((variant) => variant.includes('ی')));
+    assert.ok(variants.some((variant) => variant.includes('ک')));
+  });
+});
+
+describe('SchoolService.getPublicBySlug', () => {
+  it('only returns published schools', async () => {
+    let received: Record<string, unknown> | undefined;
+
+    mock.method(schoolModel, 'findOne', async (options: unknown) => {
+      received = options as Record<string, unknown>;
+      return null;
+    });
+
+    await assert.rejects(
+      () => new SchoolService().getPublicBySlug('missing-school'),
+      (error: unknown) => error instanceof AppError && error.statusCode === 404,
+    );
+
+    assert.equal((received?.where as Record<string, unknown>).status, SchoolStatus.PUBLISHED);
+  });
+});
+
+describe('SchoolService.updateStatus', () => {
+  it('publishes a draft school and records the timestamp', async () => {
+    let saved = false;
+    const school = {
+      id: 'school-1',
+      status: SchoolStatus.DRAFT,
+      publishedAt: null,
+      archivedAt: null,
+      save: async () => {
+        saved = true;
+      },
+    };
+
     mock.method(schoolModel, 'findByPk', async () => school);
-    await assert.rejects(() => new SchoolService().transitionStatus('school-1', 'archived' as never),
-      (error: unknown) => error instanceof AppError && error.statusCode === 409);
+
+    await new SchoolService().updateStatus('school-1', SchoolStatus.PUBLISHED);
+
+    assert.equal(school.status, SchoolStatus.PUBLISHED);
+    assert.ok(school.publishedAt instanceof Date);
+    assert.equal(saved, true);
+  });
+
+  it('rejects a draft-to-archived transition', async () => {
+    mock.method(schoolModel, 'findByPk', async () => ({
+      id: 'school-1',
+      status: SchoolStatus.DRAFT,
+      save: async () => undefined,
+    }));
+
+    await assert.rejects(
+      () => new SchoolService().updateStatus('school-1', SchoolStatus.ARCHIVED),
+      (error: unknown) => error instanceof AppError && error.statusCode === 409,
+    );
+  });
+});
+
+describe('SchoolService.assignFacilities', () => {
+  it('rejects unknown facility ids', async () => {
+    mock.method(schoolModel, 'findByPk', async () => ({ id: 'school-1' }));
+    mock.method(Facility, 'findAll', async () => [{ id: 'known-facility' }]);
+
+    await assert.rejects(
+      () => new SchoolService().assignFacilities('school-1', ['missing-facility']),
+      (error: unknown) => error instanceof AppError && error.statusCode === 400,
+    );
   });
 });

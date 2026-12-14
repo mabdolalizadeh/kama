@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { SchoolStatus } from '../database/models/school.model.js';
 
 import {
   coordinatesSchema,
@@ -132,23 +131,72 @@ export const updateSchoolSchema = z
     message: 'At least one field must be provided',
   });
 
-export const schoolQuerySchema = paginationQuerySchema.extend({
-  search: z
-    .string()
-    .trim()
-    .min(1, 'Search cannot be empty')
-    .max(100, 'Search is too long')
-    .optional(),
-  city: citySchema.optional(),
-  schoolType: schoolTypeSchema.optional(),
-  gender: schoolGenderSchema.optional(),
-  sortBy: schoolSortFieldSchema.default('createdAt'),
-});
+export const schoolQuerySchema = paginationQuerySchema
+  .extend({
+    search: z
+      .string()
+      .trim()
+      .min(1, 'Search cannot be empty')
+      .max(100, 'Search is too long')
+      .optional(),
+    city: citySchema.optional(),
+    districtId: uuidSchema.optional(),
+    schoolType: schoolTypeSchema.optional(),
+    gender: schoolGenderSchema.optional(),
+    levelId: uuidSchema.optional(),
+    facilityId: uuidSchema.optional(),
+    tuitionMin: tuitionSchema.optional(),
+    tuitionMax: tuitionSchema.optional(),
+    sortBy: schoolSortFieldSchema.default('createdAt'),
+  })
+  .superRefine((value, context) => {
+    for (const issue of tuitionRangeIssues(value)) {
+      context.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+    }
+  });
 
 export const schoolIdParamSchema = idParamSchema;
-export const schoolStatusTransitionSchema = z.object({ status: z.nativeEnum(SchoolStatus) });
+export const schoolStatusTransitionSchema = z.object({ status: schoolStatusSchema });
+
+export const schoolSlugParamSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Slug must be at least 2 characters')
+    .max(180, 'Slug cannot exceed 180 characters')
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase words separated by hyphens'),
+});
+
+export const schoolStatusUpdateSchema = z.object({
+  status: schoolStatusSchema,
+});
+
+export const facilityAssignmentSchema = z.object({
+  facilityIds: uniqueIdListSchema,
+});
+
+const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+
+export const mediaUploadSchema = z.object({
+  filename: z.string().trim().min(1, 'Filename is required').max(255),
+  mimeType: z.enum(allowedImageTypes),
+  // Base64-encoded file bytes. The controller validates the decoded size so
+  // malformed payloads fail before anything touches the filesystem.
+  data: z.string().min(1, 'File data is required'),
+  altText: z.string().trim().max(255).optional(),
+  sortOrder: z.coerce.number().int().min(0).default(0),
+});
+
+export const mediaParamSchema = z.object({
+  id: uuidSchema,
+  mediaId: uuidSchema,
+});
 
 export type CreateSchoolInput = z.infer<typeof createSchoolSchema>;
 export type UpdateSchoolInput = z.infer<typeof updateSchoolSchema>;
 export type SchoolQuery = z.infer<typeof schoolQuerySchema>;
 export type SchoolIdParams = z.infer<typeof schoolIdParamSchema>;
+export type SchoolSlugParams = z.infer<typeof schoolSlugParamSchema>;
+export type SchoolStatusUpdateInput = z.infer<typeof schoolStatusUpdateSchema>;
+export type FacilityAssignmentInput = z.infer<typeof facilityAssignmentSchema>;
+export type MediaUploadInput = z.infer<typeof mediaUploadSchema>;

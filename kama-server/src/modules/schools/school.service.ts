@@ -14,13 +14,16 @@ import {
   SchoolFacility,
   SchoolLevel,
   SchoolLevelMapping,
-  SchoolGender,
+  SchoolMedia,
   SchoolStatus,
-  SchoolType,
+  type SchoolGender,
+  type SchoolType,
 } from '../../database/models/index.js';
 import { AppError } from '../../utils/app-error.js';
+import { removeStoredImage, storeImage } from '../../utils/storage.js';
 import type {
   CreateSchoolInput,
+  MediaUploadInput,
   SchoolQuery,
   UpdateSchoolInput,
 } from '../../validators/school.validator.js';
@@ -35,11 +38,71 @@ export interface SchoolListResult {
   };
 }
 
+export interface SchoolListOptions {
+  publicOnly?: boolean;
+}
+
 const detailIncludes: Includeable[] = [
   { model: District, as: 'district' },
   { model: SchoolLevel, as: 'levels', through: { attributes: [] } },
   { model: Facility, as: 'facilities', through: { attributes: [] } },
+  { model: SchoolMedia, as: 'media' },
 ];
+
+/**
+ * Allowed publication transitions (S2-BE-05).
+ *
+ * Draft schools can be published, published schools can be archived, and an
+ * archived school can either be restored to draft or republished. Anything
+ * else (e.g. draft → archived) is rejected.
+ */
+const ALLOWED_TRANSITIONS: Record<SchoolStatus, SchoolStatus[]> = {
+  [SchoolStatus.DRAFT]: [SchoolStatus.PUBLISHED],
+  [SchoolStatus.PUBLISHED]: [SchoolStatus.ARCHIVED],
+  [SchoolStatus.ARCHIVED]: [SchoolStatus.DRAFT, SchoolStatus.PUBLISHED],
+};
+
+const PERSIAN_CHARACTER_VARIANTS: Record<string, string[]> = {
+  ی: ['ی', 'ي'],
+  ي: ['ی', 'ي'],
+  ک: ['ک', 'ك'],
+  ك: ['ک', 'ك'],
+  ه: ['ه', 'ة'],
+  ة: ['ه', 'ة'],
+  ا: ['ا', 'أ', 'إ', 'آ'],
+  أ: ['ا', 'أ', 'إ', 'آ'],
+  إ: ['ا', 'أ', 'إ', 'آ'],
+  آ: ['ا', 'أ', 'إ', 'آ'],
+  و: ['و', 'ؤ'],
+  ؤ: ['و', 'ؤ'],
+};
+
+const normalizePersian = (value: string): string =>
+  [...value]
+    .map((character) => {
+      const variants = PERSIAN_CHARACTER_VARIANTS[character];
+      return variants ? variants[0] : character;
+    })
+    .join('')
+    .replace(/[\u064B-\u0652\u200c]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Builds a small set of spelling variants so a search for a Persian word with
+ * Arabic characters also matches rows stored with Persian characters (S2-BE-07).
+ */
+export const buildSearchVariants = (term: string): string[] => {
+  const variants = new Set<string>();
+  const normalized = normalizePersian(term);
+
+  variants.add(term.trim());
+  variants.add(normalized);
+  variants.add(normalized.replace(/ی/g, 'ي').replace(/ک/g, 'ك'));
+  variants.add(normalized.replace(/ي/g, 'ی').replace(/ك/g, 'ک'));
+
+  return [...variants].filter(Boolean);
+};
 
 /**
  * Maps a validated request payload to model columns.
@@ -96,13 +159,33 @@ const toAttributes = (input: UpdateSchoolInput): Partial<InferAttributes<School>
 };
 
 export class SchoolService {
-  async list(query: SchoolQuery): Promise<SchoolListResult> {
-    const { page, limit, sortBy, sortOrder, search, city, schoolType, gender } = query;
+  async list(query: SchoolQuery, options: SchoolListOptions = {}): Promise<SchoolListResult> {
+    const {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      search,
+      city,
+      districtId,
+      schoolType,
+      gender,
+      levelId,
+      facilityId,
+      tuitionMin,
+      tuitionMax,
+    } = query;
 
-    const where: Record<string, unknown> = {};
+    const where: Record<symbol | string, unknown> = {};
+
+    if (options.publicOnly) {
+      where.status = SchoolStatus.PUBLISHED;
+    }
 
     if (search) {
-      where.name = { [Op.iLike]: `%${search}%` };
+      where[Op.or] = buildSearchVariants(search).map((variant) => ({
+        name: { [Op.iLike]: `%${variant}%` },
+      }));
     }
 
     if (schoolType) {
@@ -113,9 +196,43 @@ export class SchoolService {
       where.gender = gender;
     }
 
-    const districtInclude: Includeable = city
-      ? { model: District, as: 'district', where: { city }, required: true }
-      : { model: District, as: 'district' };
+    if (districtId) {
+      where.districtId = districtId;
+    }
+
+    if (tuitionMin !== undefined) {
+      where.tuitionMax = { [Op.gte]: tuitionMin };
+    }
+
+    if (tuitionMax !== undefined) {
+      where.tuitionMin = { [Op.lte]: tuitionMax };
+    }
+
+    const includes: Includeable[] = [
+      { model: District, as: 'district' },
+      { model: SchoolLevel, as: 'levels', through: { attributes: [] } },
+      { model: Facility, as: 'facilities', through: { attributes: [] } },
+      { model: SchoolMedia, as: 'media' },
+    ];
+
+    const districtInclude = includes[0] as Includeable & { where?: unknown; required?: boolean };
+
+    if (city) {
+      districtInclude.where = { city };
+      districtInclude.required = true;
+    }
+
+    if (levelId) {
+      const levelInclude = includes[1] as Includeable & { where?: unknown; required?: boolean };
+      levelInclude.where = { id: levelId };
+      levelInclude.required = true;
+    }
+
+    if (facilityId) {
+      const facilityInclude = includes[2] as Includeable & { where?: unknown; required?: boolean };
+      facilityInclude.where = { id: facilityId };
+      facilityInclude.required = true;
+    }
 
     const order: Order =
       sortBy === 'city'
@@ -124,7 +241,7 @@ export class SchoolService {
 
     const { rows, count } = await School.findAndCountAll({
       where: where as WhereOptions,
-      include: [districtInclude],
+      include: includes,
       order,
       limit,
       offset: (page - 1) * limit,
@@ -144,6 +261,19 @@ export class SchoolService {
 
   async getById(id: string): Promise<School> {
     const school = await School.findByPk(id, { include: detailIncludes });
+
+    if (!school) {
+      throw new AppError(404, 'School not found');
+    }
+
+    return school;
+  }
+
+  async getPublicBySlug(slug: string): Promise<School> {
+    const school = await School.findOne({
+      where: { slug, status: SchoolStatus.PUBLISHED },
+      include: detailIncludes,
+    });
 
     if (!school) {
       throw new AppError(404, 'School not found');
@@ -184,6 +314,26 @@ export class SchoolService {
     return this.getById(id);
   }
 
+  async updateStatus(id: string, status: SchoolStatus): Promise<School> {
+    const school = await School.findByPk(id);
+
+    if (!school) {
+      throw new AppError(404, 'School not found');
+    }
+
+    if (school.status !== status) {
+      this.applyStatus(school, status);
+      await school.save();
+    }
+
+    return this.getById(id);
+  }
+
+  // Alias kept for callers that still use the original transition endpoint name.
+  async transitionStatus(id: string, status: SchoolStatus): Promise<School> {
+    return this.updateStatus(id, status);
+  }
+
   async remove(id: string): Promise<void> {
     const school = await School.findByPk(id);
 
@@ -195,21 +345,108 @@ export class SchoolService {
     await school.destroy();
   }
 
-  async transitionStatus(id: string, status: SchoolStatus): Promise<School> {
-    const school = await School.findByPk(id);
-    if (!school) throw new AppError(404, 'School not found');
+  async listFacilities(): Promise<Facility[]> {
+    return Facility.findAll({ order: [['name', 'ASC']] });
+  }
 
-    const transitions: Record<string, string[]> = {
-      [SchoolStatus.DRAFT]: [SchoolStatus.PUBLISHED],
-      [SchoolStatus.PUBLISHED]: [SchoolStatus.ARCHIVED],
-      [SchoolStatus.ARCHIVED]: [SchoolStatus.DRAFT],
-    };
-    if (!transitions[school.status].includes(status)) {
+  async assignFacilities(id: string, facilityIds: string[]): Promise<School> {
+    const school = await School.findByPk(id);
+
+    if (!school) {
+      throw new AppError(404, 'School not found');
+    }
+
+    if (facilityIds.length > 0) {
+      const existing = await Facility.findAll({
+        where: { id: { [Op.in]: facilityIds } },
+        attributes: ['id'],
+      });
+      const existingIds = new Set(existing.map((facility) => facility.id));
+
+      if (facilityIds.some((facilityId) => !existingIds.has(facilityId))) {
+        throw new AppError(400, 'One or more facilities do not exist');
+      }
+    }
+
+    await this.replaceFacilities(id, facilityIds);
+
+    return this.getById(id);
+  }
+
+  async listMedia(schoolId: string): Promise<SchoolMedia[]> {
+    await this.assertSchoolExists(schoolId);
+
+    return SchoolMedia.findAll({
+      where: { schoolId },
+      order: [
+        ['sortOrder', 'ASC'],
+        ['createdAt', 'ASC'],
+      ],
+    });
+  }
+
+  async addMedia(schoolId: string, input: MediaUploadInput): Promise<SchoolMedia> {
+    await this.assertSchoolExists(schoolId);
+
+    const stored = await storeImage({
+      schoolId,
+      filename: input.filename,
+      mimeType: input.mimeType,
+      data: input.data,
+    });
+
+    return SchoolMedia.create({
+      schoolId,
+      url: stored.url,
+      storageKey: stored.storageKey,
+      mimeType: stored.mimeType,
+      sizeBytes: stored.sizeBytes,
+      altText: input.altText ?? null,
+      sortOrder: input.sortOrder,
+    });
+  }
+
+  async removeMedia(schoolId: string, mediaId: string): Promise<void> {
+    const media = await SchoolMedia.findOne({ where: { id: mediaId, schoolId } });
+
+    if (!media) {
+      throw new AppError(404, 'Media not found');
+    }
+
+    const storageKey = media.storageKey;
+    await media.destroy();
+    await removeStoredImage(storageKey);
+  }
+
+  private applyStatus(school: School, status: SchoolStatus): void {
+    const allowed = ALLOWED_TRANSITIONS[school.status] ?? [];
+
+    if (!allowed.includes(status)) {
       throw new AppError(409, `Cannot change school status from ${school.status} to ${status}`);
     }
 
-    await school.update({ status, publishedAt: status === 'published' ? new Date() : null });
-    return this.getById(id);
+    school.status = status;
+
+    if (status === SchoolStatus.PUBLISHED) {
+      school.publishedAt = new Date();
+      school.archivedAt = null;
+    }
+
+    if (status === SchoolStatus.ARCHIVED) {
+      school.archivedAt = new Date();
+    }
+
+    if (status === SchoolStatus.DRAFT) {
+      school.archivedAt = null;
+    }
+  }
+
+  private async assertSchoolExists(id: string): Promise<void> {
+    const school = await School.findByPk(id, { attributes: ['id'] });
+
+    if (!school) {
+      throw new AppError(404, 'School not found');
+    }
   }
 
   private async assertSlugAvailable(slug: string, excludeId?: string): Promise<void> {
