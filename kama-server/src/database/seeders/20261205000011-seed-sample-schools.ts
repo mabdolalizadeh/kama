@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { QueryInterface } from 'sequelize';
 
+import { assertSeederUndoAllowed } from '../seeder-guards.js';
+
 /**
  * Fictional development schools (S2-BE-10).
  *
@@ -159,10 +161,26 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
 }
 
 export async function down(queryInterface: QueryInterface): Promise<void> {
+  assertSeederUndoAllowed('sample schools');
+
   const slugs = sampleSchools.map(({ slug }) => slug);
 
+  // Only remove pristine sample records. If an administrator edited, published
+  // or attached media to a sample school, keep the row instead of destroying
+  // real user work.
   await queryInterface.sequelize.query(
-    `DELETE FROM "School" WHERE slug IN (${slugs.map((_, index) => `:slug${index}`).join(', ')})`,
-    { replacements: Object.fromEntries(slugs.map((slug, index) => [`slug${index}`, slug])) },
+    `DELETE FROM "School" s
+      WHERE s.slug IN (${slugs.map((_, index) => `:slug${index}`).join(', ')})
+        AND s.description = :description
+        AND s.published_at IS NULL
+        AND s.archived_at IS NULL
+        AND s.created_at = s.updated_at
+        AND NOT EXISTS (SELECT 1 FROM "SchoolMedia" m WHERE m.school_id = s.id)`,
+    {
+      replacements: {
+        ...Object.fromEntries(slugs.map((slug, index) => [`slug${index}`, slug])),
+        description: 'Fictional record used for local development and tests.',
+      },
+    },
   );
 }

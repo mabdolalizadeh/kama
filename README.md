@@ -115,7 +115,7 @@ npm run db:migrate --workspace=kama-server
 npm run db:seed --workspace=kama-server
 ```
 
-Use `npm run db:migrate:undo --workspace=kama-server` to revert the most recent migration. The server authenticates to PostgreSQL on startup and exits with an error if the database is unavailable.
+Use `npm run db:migrate:undo --workspace=kama-server` to revert the most recent migration. Destructive commands (`down`, `down:all`, `seed:undo`) are refused when `NODE_ENV=production` unless `ALLOW_DESTRUCTIVE_DB_COMMANDS=true` is set explicitly after taking a verified backup. The server authenticates to PostgreSQL on startup and exits with an error if the database is unavailable.
 
 ### Build, lint, and test
 

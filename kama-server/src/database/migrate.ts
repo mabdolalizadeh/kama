@@ -18,6 +18,8 @@ const COMMANDS = ['up', 'down', 'down:all', 'status', 'seed', 'seed:undo'] as co
 
 type Command = (typeof COMMANDS)[number];
 
+const DESTRUCTIVE_COMMANDS = new Set<Command>(['down', 'down:all', 'seed:undo']);
+
 const isCommand = (value: string): value is Command =>
   (COMMANDS as readonly string[]).includes(value);
 
@@ -26,6 +28,16 @@ const run = async (): Promise<void> => {
 
   if (!isCommand(command)) {
     throw new Error(`Unknown command "${command}". Expected one of: ${COMMANDS.join(', ')}`);
+  }
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    DESTRUCTIVE_COMMANDS.has(command) &&
+    process.env.ALLOW_DESTRUCTIVE_DB_COMMANDS !== 'true'
+  ) {
+    throw new Error(
+      `Refusing to run destructive command "${command}" in production. Take a verified backup and set ALLOW_DESTRUCTIVE_DB_COMMANDS=true only for an approved maintenance window.`,
+    );
   }
 
   if (command === 'seed' || command === 'seed:undo') {

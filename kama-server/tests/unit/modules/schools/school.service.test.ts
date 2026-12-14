@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it, mock } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 process.env.NODE_ENV = 'test';
 process.env.DB_NAME = 'kama_test';
@@ -12,9 +12,12 @@ process.env.COOKIE_SECRET = 'c'.repeat(32);
 const { SchoolService, buildSearchVariants } = await import(
   '../../../../src/modules/schools/school.service.js'
 );
+const { default: sequelize } = await import('../../../../src/config/database.config.js');
 const { default: School } = await import('../../../../src/database/models/school.model.js');
 const { default: SchoolLevelMapping } =
   await import('../../../../src/database/models/school-level-mapping.model.js');
+const { default: SchoolFacility } =
+  await import('../../../../src/database/models/school-facility.model.js');
 const { default: Facility } = await import('../../../../src/database/models/facility.model.js');
 const { SchoolStatus } = await import('../../../../src/database/models/index.js');
 const { AppError } = await import('../../../../src/utils/app-error.js');
@@ -29,6 +32,13 @@ const schoolModel = School as unknown as {
 };
 
 const levelMappingModel = SchoolLevelMapping as unknown as {
+  findAll: (...args: unknown[]) => Promise<unknown[]>;
+  destroy: (...args: unknown[]) => Promise<number>;
+  bulkCreate: (...args: unknown[]) => Promise<unknown[]>;
+};
+
+const facilityMappingModel = SchoolFacility as unknown as {
+  findAll: (...args: unknown[]) => Promise<unknown[]>;
   destroy: (...args: unknown[]) => Promise<number>;
   bulkCreate: (...args: unknown[]) => Promise<unknown[]>;
 };
@@ -42,6 +52,17 @@ const createInput = {
   districtId: '3f1c2a9e-5b7d-4c8e-9f0a-1b2c3d4e5f60',
   coordinates: { latitude: 35.7, longitude: 51.4 },
 };
+
+beforeEach(() => {
+  // The service wraps related writes in a transaction. Tests replace it with a
+  // callback runner so no real database connection is required.
+  mock.method(
+    sequelize,
+    'transaction',
+    async (callback: (transaction: unknown) => Promise<unknown>) =>
+      callback({ LOCK: { UPDATE: 'UPDATE' } }),
+  );
+});
 
 afterEach(() => {
   mock.restoreAll();
@@ -104,8 +125,10 @@ describe('SchoolService.create', () => {
       return { id: 'new-id' };
     });
     mock.method(schoolModel, 'findByPk', async () => ({ id: 'new-id' }));
+    mock.method(levelMappingModel, 'findAll', async () => []);
     mock.method(levelMappingModel, 'destroy', async () => 0);
     mock.method(levelMappingModel, 'bulkCreate', async () => []);
+    mock.method(facilityMappingModel, 'findAll', async () => []);
 
     await new SchoolService().create({
       ...createInput,
@@ -141,6 +164,30 @@ describe('SchoolService.update', () => {
       () => new SchoolService().update('school-1', { slug: 'taken-slug' }),
       (error: unknown) => error instanceof AppError && error.statusCode === 409,
     );
+  });
+
+  it('does not delete existing levels when adding a new level fails', async () => {
+    let destroyCalled = false;
+
+    mock.method(schoolModel, 'findByPk', async () => ({
+      id: 'school-1',
+      slug: 'old-slug',
+      update: async () => undefined,
+    }));
+    mock.method(levelMappingModel, 'findAll', async () => [{ schoolLevelId: 'old-level' }]);
+    mock.method(levelMappingModel, 'bulkCreate', async () => {
+      throw new Error('foreign key violation');
+    });
+    mock.method(levelMappingModel, 'destroy', async () => {
+      destroyCalled = true;
+      return 0;
+    });
+
+    await assert.rejects(
+      () => new SchoolService().update('school-1', { levelIds: ['new-level'] }),
+      /foreign key violation/,
+    );
+    assert.equal(destroyCalled, false);
   });
 });
 
@@ -247,6 +294,24 @@ describe('SchoolService.updateStatus', () => {
       () => new SchoolService().updateStatus('school-1', SchoolStatus.ARCHIVED),
       (error: unknown) => error instanceof AppError && error.statusCode === 409,
     );
+  });
+
+  it('preserves the original first-publication timestamp on republish', async () => {
+    const publishedAt = new Date('2026-01-01T00:00:00.000Z');
+    const school = {
+      id: 'school-1',
+      status: SchoolStatus.ARCHIVED,
+      publishedAt,
+      archivedAt: new Date('2026-02-01T00:00:00.000Z'),
+      save: async () => undefined,
+    };
+
+    mock.method(schoolModel, 'findByPk', async () => school);
+
+    await new SchoolService().updateStatus('school-1', SchoolStatus.PUBLISHED);
+
+    assert.equal(school.publishedAt, publishedAt);
+    assert.equal(school.archivedAt, null);
   });
 });
 

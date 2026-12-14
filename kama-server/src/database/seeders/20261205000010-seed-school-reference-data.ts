@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { QueryInterface } from 'sequelize';
 
+import { assertSeederUndoAllowed } from '../seeder-guards.js';
+
 /**
  * Reference data for school discovery (S2-BE-10).
  *
@@ -86,9 +88,41 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
 }
 
 export async function down(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.bulkDelete('Facility', { slug: facilities.map(({ slug }) => slug) });
-  await queryInterface.bulkDelete('SchoolLevel', { code: levels.map(({ code }) => code) });
-  await queryInterface.sequelize.query(
-    `DELETE FROM "District" WHERE province = 'Tehran' AND city = 'Tehran' AND code BETWEEN 1 AND ${TEHRAN_DISTRICT_COUNT}`,
+  assertSeederUndoAllowed('school reference data');
+
+  const facilitySlugs = facilities.map(({ slug }) => slug);
+  const levelCodes = levels.map(({ code }) => code);
+  const facilityReplacements = Object.fromEntries(
+    facilitySlugs.map((slug, index) => [`facility${index}`, slug]),
   );
+  const levelReplacements = Object.fromEntries(
+    levelCodes.map((code, index) => [`level${index}`, code]),
+  );
+  const facilityPlaceholders = facilitySlugs.map((_, index) => `:facility${index}`).join(', ');
+  const levelPlaceholders = levelCodes.map((_, index) => `:level${index}`).join(', ');
+
+  await queryInterface.sequelize.transaction(async (transaction) => {
+    // Only delete reference rows that are no longer referenced. Deleting a
+    // Facility or SchoolLevel cascades into school join tables, so a plain
+    // bulkDelete would silently strip associations from existing schools.
+    await queryInterface.sequelize.query(
+      `DELETE FROM "Facility" f
+        WHERE f.slug IN (${facilityPlaceholders})
+          AND NOT EXISTS (SELECT 1 FROM "SchoolFacility" sf WHERE sf.facility_id = f.id)`,
+      { replacements: facilityReplacements, transaction },
+    );
+    await queryInterface.sequelize.query(
+      `DELETE FROM "SchoolLevel" l
+        WHERE l.code IN (${levelPlaceholders})
+          AND NOT EXISTS (SELECT 1 FROM "SchoolLevelMapping" m WHERE m.school_level_id = l.id)`,
+      { replacements: levelReplacements, transaction },
+    );
+    await queryInterface.sequelize.query(
+      `DELETE FROM "District" d
+        WHERE d.province = 'Tehran' AND d.city = 'Tehran'
+          AND d.code BETWEEN 1 AND ${TEHRAN_DISTRICT_COUNT}
+          AND NOT EXISTS (SELECT 1 FROM "School" s WHERE s.district_id = d.id)`,
+      { transaction },
+    );
+  });
 }

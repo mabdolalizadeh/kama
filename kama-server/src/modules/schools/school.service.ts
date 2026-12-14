@@ -4,6 +4,7 @@ import {
   type InferAttributes,
   type InferCreationAttributes,
   type Order,
+  type Transaction,
   type WhereOptions,
 } from 'sequelize';
 
@@ -16,6 +17,7 @@ import {
   SchoolLevelMapping,
   SchoolMedia,
   SchoolStatus,
+  sequelize,
   type SchoolGender,
   type SchoolType,
 } from '../../database/models/index.js';
@@ -259,8 +261,8 @@ export class SchoolService {
     };
   }
 
-  async getById(id: string): Promise<School> {
-    const school = await School.findByPk(id, { include: detailIncludes });
+  async getById(id: string, transaction?: Transaction): Promise<School> {
+    const school = await School.findByPk(id, { include: detailIncludes, transaction });
 
     if (!school) {
       throw new AppError(404, 'School not found');
@@ -285,46 +287,63 @@ export class SchoolService {
   async create(input: CreateSchoolInput): Promise<School> {
     await this.assertSlugAvailable(input.slug);
 
-    const school = await School.create({
-      ...toAttributes(input),
-      publishedAt: null,
-    } as InferCreationAttributes<School>);
+    const schoolId = await sequelize.transaction(async (transaction) => {
+      const school = await School.create(
+        {
+          ...toAttributes(input),
+          publishedAt: null,
+        } as InferCreationAttributes<School>,
+        { transaction },
+      );
 
-    await this.replaceLevels(school.id, input.levelIds);
-    await this.replaceFacilities(school.id, input.facilityIds);
+      await this.replaceLevels(school.id, input.levelIds, transaction);
+      await this.replaceFacilities(school.id, input.facilityIds, transaction);
 
-    return this.getById(school.id);
+      return school.id;
+    });
+
+    return this.getById(schoolId);
   }
 
   async update(id: string, input: UpdateSchoolInput): Promise<School> {
-    const school = await School.findByPk(id);
+    await sequelize.transaction(async (transaction) => {
+      const school = await School.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    if (!school) {
-      throw new AppError(404, 'School not found');
-    }
+      if (!school) {
+        throw new AppError(404, 'School not found');
+      }
 
-    if (input.slug !== undefined && input.slug !== school.slug) {
-      await this.assertSlugAvailable(input.slug, id);
-    }
+      if (input.slug !== undefined && input.slug !== school.slug) {
+        await this.assertSlugAvailable(input.slug, id, transaction);
+      }
 
-    await school.update(toAttributes(input));
-    await this.replaceLevels(id, input.levelIds);
-    await this.replaceFacilities(id, input.facilityIds);
+      await school.update(toAttributes(input), { transaction });
+      await this.replaceLevels(id, input.levelIds, transaction);
+      await this.replaceFacilities(id, input.facilityIds, transaction);
+    });
 
     return this.getById(id);
   }
 
   async updateStatus(id: string, status: SchoolStatus): Promise<School> {
-    const school = await School.findByPk(id);
+    await sequelize.transaction(async (transaction) => {
+      const school = await School.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
 
-    if (!school) {
-      throw new AppError(404, 'School not found');
-    }
+      if (!school) {
+        throw new AppError(404, 'School not found');
+      }
 
-    if (school.status !== status) {
-      this.applyStatus(school, status);
-      await school.save();
-    }
+      if (school.status !== status) {
+        this.applyStatus(school, status);
+        await school.save({ transaction });
+      }
+    });
 
     return this.getById(id);
   }
@@ -350,25 +369,31 @@ export class SchoolService {
   }
 
   async assignFacilities(id: string, facilityIds: string[]): Promise<School> {
-    const school = await School.findByPk(id);
-
-    if (!school) {
-      throw new AppError(404, 'School not found');
-    }
-
-    if (facilityIds.length > 0) {
-      const existing = await Facility.findAll({
-        where: { id: { [Op.in]: facilityIds } },
-        attributes: ['id'],
+    await sequelize.transaction(async (transaction) => {
+      const school = await School.findByPk(id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
       });
-      const existingIds = new Set(existing.map((facility) => facility.id));
 
-      if (facilityIds.some((facilityId) => !existingIds.has(facilityId))) {
-        throw new AppError(400, 'One or more facilities do not exist');
+      if (!school) {
+        throw new AppError(404, 'School not found');
       }
-    }
 
-    await this.replaceFacilities(id, facilityIds);
+      if (facilityIds.length > 0) {
+        const existing = await Facility.findAll({
+          where: { id: { [Op.in]: facilityIds } },
+          attributes: ['id'],
+          transaction,
+        });
+        const existingIds = new Set(existing.map((facility) => facility.id));
+
+        if (facilityIds.some((facilityId) => !existingIds.has(facilityId))) {
+          throw new AppError(400, 'One or more facilities do not exist');
+        }
+      }
+
+      await this.replaceFacilities(id, facilityIds, transaction);
+    });
 
     return this.getById(id);
   }
@@ -428,7 +453,8 @@ export class SchoolService {
     school.status = status;
 
     if (status === SchoolStatus.PUBLISHED) {
-      school.publishedAt = new Date();
+      // Preserve the original first-publication timestamp on republish.
+      school.publishedAt ??= new Date();
       school.archivedAt = null;
     }
 
@@ -449,39 +475,89 @@ export class SchoolService {
     }
   }
 
-  private async assertSlugAvailable(slug: string, excludeId?: string): Promise<void> {
+  private async assertSlugAvailable(
+    slug: string,
+    excludeId?: string,
+    transaction?: Transaction,
+  ): Promise<void> {
     const where: WhereOptions = excludeId ? { slug, id: { [Op.ne]: excludeId } } : { slug };
 
-    const existing = await School.findOne({ where });
+    const existing = await School.findOne({ where, transaction });
 
     if (existing) {
       throw new AppError(409, 'A school with this slug already exists');
     }
   }
 
-  private async replaceLevels(schoolId: string, levelIds?: string[]): Promise<void> {
+  private async replaceLevels(
+    schoolId: string,
+    levelIds?: string[],
+    transaction?: Transaction,
+  ): Promise<void> {
     if (levelIds === undefined) {
       return;
     }
 
-    await SchoolLevelMapping.destroy({ where: { schoolId } });
+    const desired = new Set(levelIds);
+    const existing = await SchoolLevelMapping.findAll({
+      where: { schoolId },
+      attributes: ['schoolLevelId'],
+      transaction,
+    });
+    const existingIds = new Set(existing.map((mapping) => mapping.schoolLevelId));
+    const toAdd = [...desired].filter((schoolLevelId) => !existingIds.has(schoolLevelId));
+    const toRemove = [...existingIds].filter((schoolLevelId) => !desired.has(schoolLevelId));
 
-    if (levelIds.length > 0) {
+    // Insert additions before removing stale rows so a failed insert (for
+    // example an unknown level id) never deletes the school's existing levels.
+    if (toAdd.length > 0) {
       await SchoolLevelMapping.bulkCreate(
-        levelIds.map((schoolLevelId) => ({ schoolId, schoolLevelId })),
+        toAdd.map((schoolLevelId) => ({ schoolId, schoolLevelId })),
+        { transaction },
       );
+    }
+
+    if (toRemove.length > 0) {
+      await SchoolLevelMapping.destroy({
+        where: { schoolId, schoolLevelId: { [Op.in]: toRemove } },
+        transaction,
+      });
     }
   }
 
-  private async replaceFacilities(schoolId: string, facilityIds?: string[]): Promise<void> {
+  private async replaceFacilities(
+    schoolId: string,
+    facilityIds?: string[],
+    transaction?: Transaction,
+  ): Promise<void> {
     if (facilityIds === undefined) {
       return;
     }
 
-    await SchoolFacility.destroy({ where: { schoolId } });
+    const desired = new Set(facilityIds);
+    const existing = await SchoolFacility.findAll({
+      where: { schoolId },
+      attributes: ['facilityId'],
+      transaction,
+    });
+    const existingIds = new Set(existing.map((mapping) => mapping.facilityId));
+    const toAdd = [...desired].filter((facilityId) => !existingIds.has(facilityId));
+    const toRemove = [...existingIds].filter((facilityId) => !desired.has(facilityId));
 
-    if (facilityIds.length > 0) {
-      await SchoolFacility.bulkCreate(facilityIds.map((facilityId) => ({ schoolId, facilityId })));
+    // Insert additions before removing stale rows so a failed insert (for
+    // example an unknown facility id) never deletes the school's facilities.
+    if (toAdd.length > 0) {
+      await SchoolFacility.bulkCreate(
+        toAdd.map((facilityId) => ({ schoolId, facilityId })),
+        { transaction },
+      );
+    }
+
+    if (toRemove.length > 0) {
+      await SchoolFacility.destroy({
+        where: { schoolId, facilityId: { [Op.in]: toRemove } },
+        transaction,
+      });
     }
   }
 }

@@ -110,6 +110,13 @@ dropped, so `down` also drops the generated enum types explicitly
 `enum_School_gender`, `enum_School_status`). Rolling back all migrations leaves
 only `SequelizeMeta`.
 
+Rollbacks delete tables or columns and are destructive. The CLI refuses `down`,
+`down:all` and `seed:undo` when `NODE_ENV=production` unless
+`ALLOW_DESTRUCTIVE_DB_COMMANDS=true` is set explicitly after taking and
+verifying a backup. Seeder rollbacks also refuse to remove records that are
+still referenced by users, custom roles, schools or school join tables, and the
+sample-school rollback only removes untouched draft sample rows.
+
 ## Tests
 
 `kama-server/tests/integration/database/migrations.test.ts` runs the real

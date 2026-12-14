@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { QueryInterface } from 'sequelize';
 
+import { assertSeederUndoAllowed } from '../seeder-guards.js';
+
 const roles = [
   { name: 'user', description: 'Default authenticated user' },
   { name: 'admin', description: 'System administrator' },
@@ -98,9 +100,61 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
 }
 
 export async function down(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.sequelize.query(
-    `DELETE FROM role_permissions WHERE role_id IN (SELECT id FROM roles WHERE name IN ('user', 'admin', 'school_admin'))`,
-  );
-  await queryInterface.bulkDelete('permissions', { key: permissions.map(([key]) => key) });
-  await queryInterface.bulkDelete('roles', { name: roles.map(({ name }) => name) });
+  assertSeederUndoAllowed('default roles and permissions');
+
+  const roleNames = roles.map(({ name }) => name);
+  const permissionKeys = permissions.map(([key]) => key);
+  const roleNameList = roleNames.map((name) => `'${name}'`).join(', ');
+  const permissionKeyList = permissionKeys.map((key) => `'${key}'`).join(', ');
+
+  await queryInterface.sequelize.transaction(async (transaction) => {
+    // Joining tables cascade on delete, so refuse instead of silently removing
+    // user role assignments or custom-role permission grants.
+    const [references] = await queryInterface.sequelize.query(
+      `SELECT 1
+         FROM user_roles ur
+         JOIN roles r ON r.id = ur.role_id
+        WHERE r.name IN (${roleNameList})
+       UNION ALL
+       SELECT 1
+         FROM role_permissions rp
+         JOIN permissions p ON p.id = rp.permission_id
+         JOIN roles r ON r.id = rp.role_id
+        WHERE p.key IN (${permissionKeyList})
+          AND r.name NOT IN (${roleNameList})
+       UNION ALL
+       SELECT 1
+         FROM role_permissions rp
+         JOIN permissions p ON p.id = rp.permission_id
+         JOIN roles r ON r.id = rp.role_id
+        WHERE r.name IN (${roleNameList})
+          AND p.key NOT IN (${permissionKeyList})
+       LIMIT 1`,
+      { transaction },
+    );
+
+    if (Array.isArray(references) && references.length > 0) {
+      throw new Error(
+        'Refusing to remove seeded roles/permissions while users or custom roles reference them',
+      );
+    }
+
+    await queryInterface.sequelize.query(
+      `DELETE FROM role_permissions WHERE role_id IN (SELECT id FROM roles WHERE name IN (${roleNameList}))`,
+      { transaction },
+    );
+    await queryInterface.sequelize.query(
+      `DELETE FROM permissions p
+        WHERE p.key IN (${permissionKeyList})
+          AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.permission_id = p.id)`,
+      { transaction },
+    );
+    await queryInterface.sequelize.query(
+      `DELETE FROM roles r
+        WHERE r.name IN (${roleNameList})
+          AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.role_id = r.id)
+          AND NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id)`,
+      { transaction },
+    );
+  });
 }
