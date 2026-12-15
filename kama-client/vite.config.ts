@@ -10,6 +10,7 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [svgr(), react(), tailwindcss()],
+  base: '/kama/',
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

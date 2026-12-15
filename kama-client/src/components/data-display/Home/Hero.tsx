@@ -193,8 +193,8 @@ export default function Hero() {
         src={school}
         alt=""
         width={1050}
-        initial={reduceMotion ? false : { opacity: 0, x: -28 }}
-        animate={{ opacity: 1, x: 0 }}
+        initial={reduceMotion ? false : { opacity: 0, x: -28, y:20 }}
+        animate={{ opacity: 1, x: 0, y:20 }}
         transition={{ duration: 0.9, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-0 -mt-3 w-[min(100%,42rem)] self-center object-contain sm:-mt-6 lg:mt-0 lg:w-[56%] lg:max-w-232 xl:w-[58%]"
       />
