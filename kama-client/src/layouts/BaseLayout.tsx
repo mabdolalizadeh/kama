@@ -17,7 +17,7 @@ export default function BaseLayout({title, children, className}:baseLayoutInt) {
 
     return (
         <div
-            className={cn("w-full min-h-screen flex flex-col justify-center items-center m-0", className)}
+            className={cn("relative w-full min-h-screen flex flex-col items-center m-0", className)}
         >
             {children}
         </div>
