@@ -1,6 +1,7 @@
 import { Award, Coins, MapPin, UsersRound, University } from 'lucide-react';
-import Text from '../../common/Headings';
+import { SectionTitle } from '../../common/Headings';
 import { IconBadge } from '../../common/IconBadge';
+import { motion } from 'motion/react';
 
 const criteria = [
   { title: 'کیفیت آموزشی', detail: 'عملکرد و نتایج آموزشی مدارس', Icon: Award },
@@ -11,8 +12,77 @@ const criteria = [
 ];
 
 export default function WhyKama() {
-  return <section dir="rtl" className="w-full p-10">
-    <div className="mb-5 text-right"><Text varient="h4" className="font-black">چرا کاما برای انتخاب مدرسه؟</Text><p className="mt-1 text-sm text-muted-foreground">مقایسه‌ای دقیق و شفاف بین مدارس، بر اساس مهم‌ترین معیارها</p></div>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{criteria.map(({ title, detail, Icon }) => <article key={title} className="flex flex-col items-center gap-2 rounded-2xl border border-white/70 bg-card p-4 text-center shadow-card"><IconBadge Icon={Icon} tone="sage" className="size-12" /><h3 className="font-bold text-primary">{title}</h3><p className="text-xs leading-relaxed text-muted-foreground">{detail}</p></article>)}</div>
-  </section>;
+  return (
+    <motion.section
+      dir="rtl"
+      className="w-full self-stretch px-10 lg:px-12"
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.18 }}
+      variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }}
+    >
+      <div className="w-full">
+        <SectionTitle
+          title="چرا کاما برای انتخاب مدرسه؟"
+          subtitle="مقایسه‌ای دقیق و شفاف بین مدارس، بر اساس مهم‌ترین معیارها"
+        />
+
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-5">
+          {criteria.map(({ title, detail, Icon }) => (
+            <motion.article
+              key={title}
+              variants={{
+                hidden: { opacity: 0, y: 26, scale: 0.97 },
+                visible: {
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+                },
+              }}
+              className="
+                group relative flex flex-col items-center
+                gap-4 overflow-hidden rounded-3xl
+                border border-border/60 bg-card
+                px-4 py-7 text-center
+                shadow-card
+                transition-all duration-300 ease-out
+                hover:-translate-y-1
+                hover:border-primary/20
+                hover:shadow-lg
+              "
+            >
+              {/* Decorative background */}
+              <div
+                className="
+                  pointer-events-none absolute -right-8 -top-8
+                  size-24 rounded-full bg-primary/5
+                  transition-transform duration-500
+                  group-hover:scale-150
+                "
+              />
+
+              <div className="relative">
+                <IconBadge
+                  Icon={Icon}
+                  tone="sage"
+                  className="
+                    size-14 transition-transform duration-300
+                    group-hover:scale-110
+
+                  "
+                />
+              </div>
+
+              <div className="relative space-y-2">
+                <h3 className="font-bold text-primary">{title}</h3>
+
+                <p className="text-xs leading-7 text-muted-foreground sm:text-sm">{detail}</p>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      </div>
+    </motion.section>
+  );
 }

@@ -18,17 +18,17 @@ export default function SuggestSchools() {
     population: 700,
   };
   return (
-    <div className='w-full p-10'>
+    <section dir="rtl" className="w-full p-4 sm:p-10">
       <div className='flex items-center gap-3'>
         <div className="w-20 h-1 bg-accent rounded-full" />
        <Text varient='h4' className='font-black'> مدارس پیشنهادی کاما</Text>
       </div>
-      <div className="w-full grid grid-cols-4 gap-5">
-        <SchoolCard school={sampleSchool} delay={0} />
-        <SchoolCard school={sampleSchool} delay={0.08} />
-        <SchoolCard school={sampleSchool} delay={0.16} />
-        <SchoolCard school={sampleSchool} delay={0.24} />
+      <div className="mt-4 grid w-full grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        <SchoolCard school={sampleSchool} delay={0} className="w-full" />
+        <SchoolCard school={sampleSchool} delay={0.08} className="w-full" />
+        <SchoolCard school={sampleSchool} delay={0.16} className="w-full" />
+        <SchoolCard school={sampleSchool} delay={0.24} className="w-full" />
       </div>
-    </div>
+    </section>
   );
 }

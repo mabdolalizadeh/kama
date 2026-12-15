@@ -70,17 +70,17 @@ export default function Hero() {
   return (
     <section
       dir="rtl"
-      className="relative isolate flex min-h-122.5 justify-between overflow-hidden rounded-b-[100px] p-10 text-[#123f36] sm:min-h-122.5 lg:min-h-[42rem] xl:min-h-[46rem]"
+      className="relative isolate flex min-h-0 w-full flex-col overflow-hidden rounded-b-[3rem] text-[#123f36] sm:rounded-b-[4rem] lg:min-h-168 lg:flex-row lg:justify-between xl:min-h-184"
     >
       <motion.div
         {...reveal(0.08)}
-        className="flex w-[50%] flex-col items-start justify-start p-8 sm:p-12 lg:w-[48%] lg:justify-center lg:p-16 xl:p-20"
+        className="relative z-10 flex w-full flex-col items-start justify-center px-6 pb-5 pt-12 sm:px-10 sm:pt-16 lg:w-[48%] lg:px-10 lg:py-16 xl:px-16"
       >
         {/* texts */}
-        <div className="flex w-full flex-col gap-3 lg:gap-4">
-          <Text varient="h1" className="lg:text-6xl xl:text-7xl">انتخاب مدرسه مناسب،</Text>
-          <Text varient="h1" className="lg:text-6xl xl:text-7xl">با اطمینان و آگاهی</Text>
-          <Text varient="p" className="mt-5 w-full max-w-xl text-lg lg:mt-7 lg:text-2xl lg:leading-relaxed">
+        <div className="flex w-full flex-col gap-2 sm:gap-3 lg:gap-4">
+          <Text varient="h1" className="text-balance text-[clamp(2.25rem,4.2vw,4.25rem)] leading-[1.3]">انتخاب مدرسه مناسب،</Text>
+          <Text varient="h1" className="text-balance text-[clamp(2.25rem,4.2vw,4.25rem)] leading-[1.3]">با اطمینان و آگاهی</Text>
+          <Text varient="p" className="mt-3 w-full max-w-xl text-base leading-8 sm:text-lg lg:mt-5 lg:text-xl lg:leading-relaxed">
             کاما به شما کمک می‌کند، مدارس را جست‌وجو، مقایسه و با اطمینان کامل انتخاب کنید.
           </Text>
         </div>
@@ -89,7 +89,7 @@ export default function Hero() {
       {/* search */}
       <motion.div
         {...reveal(0.3)}
-        className="absolute bottom-10 left-1/2 z-20 flex w-[min(60rem,calc(100%-2rem))] -translate-x-1/2 flex-col items-center justify-center rounded-2xl bg-white/90 p-5 shadow-[0_12px_36px_rgba(24,59,54,0.12)]"
+        className="relative z-20 mx-auto mb-8 flex w-[calc(100%-2rem)] flex-col items-center justify-center rounded-2xl bg-white/90 p-3 shadow-[0_12px_36px_rgba(24,59,54,0.12)] sm:mb-10 sm:w-[calc(100%-5rem)] sm:p-5 lg:absolute lg:bottom-10 lg:left-1/2 lg:mb-0 lg:w-[min(60rem,calc(100%-4rem))] lg:-translate-x-1/2"
       >
         <motion.div
           className="w-full"
@@ -117,7 +117,7 @@ export default function Hero() {
             hidden: {},
             visible: { transition: { staggerChildren: 0.08, delayChildren: 0.52 } },
           }}
-          className="mt-3 flex w-full justify-center gap-2 sm:gap-3"
+          className="mt-3 flex w-full flex-wrap justify-center gap-2 sm:gap-3"
         >
           {selectInputs.map((input) => (
             <motion.div
@@ -130,7 +130,7 @@ export default function Hero() {
                   transition: { duration: 0.4, ease: 'easeOut' },
                 },
               }}
-              className="min-w-0 flex-1 basis-40"
+              className="min-w-0 flex-[1_1_calc(50%-0.25rem)] sm:flex-1 sm:basis-40"
             >
               <Select
                 name={input.key}
@@ -153,7 +153,7 @@ export default function Hero() {
               },
             }}
           >
-            <Button>
+            <Button className="min-h-10 flex-1 sm:flex-none">
               جستجو
               <Search />
             </Button>
@@ -167,7 +167,7 @@ export default function Hero() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.9, delay: 0.2, ease: 'easeOut' }}
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-0 z-10 w-[min(200px,42vw)] lg:w-[min(260px,20vw)]"
+        className="pointer-events-none absolute bottom-0 right-0 z-10 w-[min(140px,34vw)] sm:w-[min(200px,30vw)] lg:w-[min(260px,20vw)]"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -188,6 +188,7 @@ export default function Hero() {
           />
         </svg>
       </motion.div>
+
       <motion.img
         src={school}
         alt=""
@@ -195,7 +196,7 @@ export default function Hero() {
         initial={reduceMotion ? false : { opacity: 0, x: -28 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.9, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        className="w-[50%] self-center object-contain lg:w-[56%] lg:max-w-[58rem] xl:w-[58%]"
+        className="relative z-0 -mt-3 w-[min(100%,42rem)] self-center object-contain sm:-mt-6 lg:mt-0 lg:w-[56%] lg:max-w-232 xl:w-[58%]"
       />
     </section>
   );
