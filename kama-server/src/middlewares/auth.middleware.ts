@@ -23,7 +23,7 @@ const loadAuthenticatedUser = async (token: string): Promise<AuthenticatedUser |
   return {
     id: user.id,
     sub: user.id,
-    role: (roles.map(({ name }) => name).find((name) => ['user', 'admin', 'school_admin'].includes(name)) ?? payload.role) as UserRole,
+    role: (roles.map(({ name }) => name).find((name) => ['user', 'admin', 'school_admin', 'evaluator'].includes(name)) ?? payload.role) as UserRole,
     roles: roles.map(({ name }) => name),
     permissions: [...new Set(roles.flatMap(({ permissions }) => permissions?.map(({ key }) => key) ?? []))],
   };

@@ -14,13 +14,21 @@ const { Sequelize, DataTypes } = await import('sequelize');
 const { createMigrator } = await import('../../../src/database/migrator.js');
 
 const EXPECTED_TABLES = [
+  'AuditLog',
   'District',
+  'EvaluationCategory',
+  'EvaluationCriterion',
+  'EvaluationScore',
   'Facility',
   'School',
+  'SchoolClaim',
+  'SchoolClaimDecision',
+  'SchoolEvaluation',
   'SchoolFacility',
   'SchoolLevel',
   'SchoolLevelMapping',
   'SchoolMedia',
+  'SchoolReview',
   'auth_tokens',
   'permissions',
   'role_permissions',
@@ -28,6 +36,8 @@ const EXPECTED_TABLES = [
   'user_roles',
   'users',
 ];
+
+const MIGRATION_COUNT = 14;
 
 const sortTables = (tables: string[]): string[] =>
   [...tables].sort((left, right) => left.localeCompare(right));
@@ -93,7 +103,7 @@ describe('database migrations', () => {
 
     const applied = await migrator.up();
 
-    assert.equal(applied.length, 9);
+    assert.equal(applied.length, MIGRATION_COUNT);
     assert.deepEqual(await tableNames(database), sortTables([...EXPECTED_TABLES, 'SequelizeMeta']));
   });
 
@@ -104,7 +114,7 @@ describe('database migrations', () => {
     await migrator.up();
     const reverted = await migrator.down({ to: 0 });
 
-    assert.equal(reverted.length, 9);
+    assert.equal(reverted.length, MIGRATION_COUNT);
     assert.deepEqual(await tableNames(database), ['SequelizeMeta']);
 
     // pg-mem keeps inline UNIQUE constraint names after dropTable, so a fresh
@@ -116,7 +126,7 @@ describe('database migrations', () => {
     const freshMigrator = await createMigrator({ database, quiet: true });
     const reapplied = await freshMigrator.up();
 
-    assert.equal(reapplied.length, 9);
+    assert.equal(reapplied.length, MIGRATION_COUNT);
   });
 
   it('enforces unique slugs, enums and check constraints', async () => {
@@ -186,7 +196,7 @@ describe('database migrations', () => {
 
     assert.deepEqual(
       reverted.map((migration) => migration.name),
-      ['20261205000011-create-school-media'],
+      ['20261216000005-create-audit-logs'],
     );
   });
 });

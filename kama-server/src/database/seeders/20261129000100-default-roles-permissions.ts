@@ -7,6 +7,7 @@ const roles = [
   { name: 'user', description: 'Default authenticated user' },
   { name: 'admin', description: 'System administrator' },
   { name: 'school_admin', description: 'School manager' },
+  { name: 'evaluator', description: 'Expert school evaluator' },
 ];
 
 const permissions = [
@@ -19,6 +20,10 @@ const permissions = [
   ['users.manage_roles', 'Assign or revoke user roles'],
   ['reviews.moderate', 'Moderate reviews'],
   ['claims.review', 'Review school claims'],
+  ['evaluation_criteria.manage', 'Manage evaluation categories and criteria'],
+  ['evaluations.create', 'Create and submit school evaluations'],
+  ['evaluations.review', 'Review submitted school evaluations'],
+  ['audits.read', 'View audit history'],
 ] as const;
 
 interface RoleRow {
@@ -61,7 +66,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
   }
 
   const [roleRowsUnknown] = await queryInterface.sequelize.query(
-    `SELECT id, name FROM roles WHERE name IN ('user', 'admin', 'school_admin')`,
+    `SELECT id, name FROM roles WHERE name IN ('user', 'admin', 'school_admin', 'evaluator')`,
   );
   const [permissionRowsUnknown] = await queryInterface.sequelize.query(
     `SELECT id, key FROM permissions WHERE key IN (${permissions.map(([key]) => `'${key}'`).join(', ')})`,
@@ -73,6 +78,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
   const assignments: Record<string, readonly string[]> = {
     admin: permissions.map(([key]) => key),
     school_admin: ['schools.read', 'schools.update', 'schools.publish'],
+    evaluator: ['schools.read', 'evaluations.create'],
     user: ['schools.read'],
   };
 

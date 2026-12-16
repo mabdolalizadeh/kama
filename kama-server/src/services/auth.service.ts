@@ -65,7 +65,7 @@ const getTokenRole = async (userId: string, transaction?: Transaction): Promise<
   });
   const roles = (user?.get('roles') ?? []) as unknown as RoleAccess[];
   const recognizedRole = roles.find(({ name }) =>
-    ['user', 'admin', 'school_admin'].includes(name),
+    ['user', 'admin', 'school_admin', 'evaluator'].includes(name),
   )?.name;
 
   return (recognizedRole as UserRole | undefined) ?? DEFAULT_ROLE;

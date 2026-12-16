@@ -1,6 +1,6 @@
 import type { SignOptions } from 'jsonwebtoken';
 
-export type UserRole = 'user' | 'admin' | 'school_admin';
+export type UserRole = 'user' | 'admin' | 'school_admin' | 'evaluator';
 
 export interface AccessTokenPayload {
   sub: string;

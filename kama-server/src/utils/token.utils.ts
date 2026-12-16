@@ -5,7 +5,7 @@ import type { AccessTokenPayload, TokenOptions, UserRole } from '../types/auth.t
 import { authConfig } from '../config/env.js';
 
 const isUserRole = (role: unknown): role is UserRole =>
-  role === 'user' || role === 'admin' || role === 'school_admin';
+  role === 'user' || role === 'admin' || role === 'school_admin' || role === 'evaluator';
 
 export const signAccessToken = (
   payload: AccessTokenPayload,
